@@ -3,8 +3,8 @@
 
 use crate::NodeId;
 use zwave_cc::{
-    basic, battery, binary_sensor, binary_switch, configuration, meter, multilevel_sensor,
-    multilevel_switch, notification, tables, Command,
+    basic, battery, binary_sensor, binary_switch, configuration, door_lock, meter,
+    multilevel_sensor, multilevel_switch, notification, tables, user_code, Command,
 };
 
 /// Identifies one value of one node.
@@ -68,6 +68,43 @@ pub struct ValueUpdate {
     pub writable: bool,
     /// Signal strength of the frame that carried it at the controller, dBm.
     pub rssi: Option<i8>,
+    /// For an Access Control notification about a user code (a keypad lock
+    /// or unlock, a code added or deleted): the user code slot. The code
+    /// itself, which such a notification may carry, is never kept.
+    pub user_id: Option<u16>,
+}
+
+/// The user code slot an Access Control notification names, if it names
+/// one. Locks send the slot as one byte, as two, or as a whole User Code
+/// Report (which holds the code: only the slot is read).
+pub fn notification_user_id(notification_type: u8, event: u8, params: &[u8]) -> Option<u16> {
+    if notification_type != 0x06 || !matches!(event, 0x05 | 0x06 | 0x0d..=0x0f | 0x21 | 0x22) {
+        return None;
+    }
+    match params {
+        [0x63, user_code::Report::ID, id, ..] => Some(u16::from(*id)),
+        [0x63, user_code::ExtendedReport::ID, _count, hi, lo, ..] => {
+            Some(u16::from_be_bytes([*hi, *lo]))
+        }
+        [id] => Some(u16::from(*id)),
+        [hi, lo] => Some(u16::from_be_bytes([*hi, *lo])),
+        _ => None,
+    }
+}
+
+/// The name of a Door Lock mode.
+pub fn door_lock_mode_label(mode: u8) -> &'static str {
+    match mode {
+        0x00 => "Unsecured",
+        0x01 => "Unsecured with timeout",
+        0x10 => "Inside unsecured",
+        0x11 => "Inside unsecured with timeout",
+        0x20 => "Outside unsecured",
+        0x21 => "Outside unsecured with timeout",
+        0xfe => "Unknown",
+        0xff => "Secured",
+        _ => "Reserved",
+    }
 }
 
 fn snake(s: &str) -> String {
@@ -91,6 +128,15 @@ fn unit_key(unit: &str, label: &str) -> String {
     }
 }
 
+fn id_of(node: NodeId, endpoint: u8, cc: u16, property: &str) -> ValueId {
+    ValueId {
+        node,
+        endpoint,
+        cc,
+        property: property.to_string(),
+    }
+}
+
 /// The values a command carries. Commands that carry none give an empty list.
 pub fn from_command(node: NodeId, endpoint: u8, cmd: &Command) -> Vec<ValueUpdate> {
     let id = |cc: u16, property: &str| ValueId {
@@ -109,6 +155,7 @@ pub fn from_command(node: NodeId, endpoint: u8, cmd: &Command) -> Vec<ValueUpdat
                 label: "Basic".into(),
                 writable: true,
                 rssi: None,
+                user_id: None,
             }),
         Command::BinarySwitch(binary_switch::Command::Report(r)) if r.current != 0xfe => {
             out.push(ValueUpdate {
@@ -118,6 +165,7 @@ pub fn from_command(node: NodeId, endpoint: u8, cmd: &Command) -> Vec<ValueUpdat
                 label: "Switch".into(),
                 writable: true,
                 rssi: None,
+                user_id: None,
             })
         }
         Command::MultilevelSwitch(multilevel_switch::Command::Report(r)) if r.current != 0xfe => {
@@ -128,6 +176,7 @@ pub fn from_command(node: NodeId, endpoint: u8, cmd: &Command) -> Vec<ValueUpdat
                 label: "Level".into(),
                 writable: true,
                 rssi: None,
+                user_id: None,
             })
         }
         Command::MultilevelSensor(multilevel_sensor::Command::Report(r)) => {
@@ -143,6 +192,7 @@ pub fn from_command(node: NodeId, endpoint: u8, cmd: &Command) -> Vec<ValueUpdat
                 label: t.map(|t| t.label.to_string()).unwrap_or(name),
                 writable: false,
                 rssi: None,
+                user_id: None,
             });
         }
         Command::Meter(meter::Command::Report(r)) => {
@@ -173,6 +223,7 @@ pub fn from_command(node: NodeId, endpoint: u8, cmd: &Command) -> Vec<ValueUpdat
                 .to_string(),
                 writable: false,
                 rssi: None,
+                user_id: None,
             });
         }
         Command::Notification(notification::Command::Report(r)) => {
@@ -216,6 +267,7 @@ pub fn from_command(node: NodeId, endpoint: u8, cmd: &Command) -> Vec<ValueUpdat
                     label: label.trim().to_string(),
                     writable: false,
                     rssi: None,
+                    user_id: notification_user_id(ty, event, &r.params),
                 });
             } else {
                 out.push(ValueUpdate {
@@ -225,6 +277,7 @@ pub fn from_command(node: NodeId, endpoint: u8, cmd: &Command) -> Vec<ValueUpdat
                     label: format!("Alarm {}", r.v1_alarm_type),
                     writable: false,
                     rssi: None,
+                    user_id: None,
                 });
             }
         }
@@ -240,6 +293,7 @@ pub fn from_command(node: NodeId, endpoint: u8, cmd: &Command) -> Vec<ValueUpdat
                 label: "Battery".into(),
                 writable: false,
                 rssi: None,
+                user_id: None,
             });
             out.push(ValueUpdate {
                 id: id(battery::ID, "low"),
@@ -248,7 +302,58 @@ pub fn from_command(node: NodeId, endpoint: u8, cmd: &Command) -> Vec<ValueUpdat
                 label: "Battery low".into(),
                 writable: false,
                 rssi: None,
+                user_id: None,
             });
+        }
+        Command::DoorLock(door_lock::Command::OperationReport(r)) => {
+            let state = |property: &str, label: &str, id: u8, name: &str| ValueUpdate {
+                id: id_of(node, endpoint, door_lock::ID, property),
+                value: ValueKind::State {
+                    id,
+                    label: name.into(),
+                },
+                unit: None,
+                label: label.into(),
+                writable: false,
+                rssi: None,
+                user_id: None,
+            };
+            // The mode a moving bolt is heading for decides nothing yet: only
+            // the current mode says whether the door is locked.
+            out.push(ValueUpdate {
+                id: id(door_lock::ID, "locked"),
+                value: ValueKind::Bool(r.mode == 0xff),
+                unit: None,
+                label: "Locked".into(),
+                writable: true,
+                rssi: None,
+                user_id: None,
+            });
+            out.push(state(
+                "mode",
+                "Lock mode",
+                r.mode,
+                door_lock_mode_label(r.mode),
+            ));
+            let bit = |n: u8| (r.door_condition >> n) & 1;
+            out.push(state(
+                "door",
+                "Door",
+                bit(0),
+                if bit(0) == 0 { "open" } else { "closed" },
+            ));
+            out.push(state(
+                "bolt",
+                "Bolt",
+                bit(1),
+                if bit(1) == 0 { "locked" } else { "unlocked" },
+            ));
+            out.push(state(
+                "latch",
+                "Latch",
+                bit(2),
+                if bit(2) == 0 { "open" } else { "closed" },
+            ));
         }
         Command::BinarySensor(binary_sensor::Command::Report(r)) => {
             let name = match r.sensor_type {
@@ -274,6 +379,7 @@ pub fn from_command(node: NodeId, endpoint: u8, cmd: &Command) -> Vec<ValueUpdat
                 label: format!("Binary sensor {}", name.replace('_', " ")),
                 writable: false,
                 rssi: None,
+                user_id: None,
             });
         }
         Command::Configuration(configuration::Command::Report(r)) => out.push(ValueUpdate {
@@ -283,6 +389,7 @@ pub fn from_command(node: NodeId, endpoint: u8, cmd: &Command) -> Vec<ValueUpdat
             label: format!("Parameter {}", r.parameter),
             writable: true,
             rssi: None,
+            user_id: None,
         }),
         _ => {}
     }
@@ -327,6 +434,12 @@ pub fn set_command(id: &ValueId, value: &ValueKind) -> Option<Command> {
             }
             .into(),
         ),
+        (door_lock::ID, "locked") => Some(
+            door_lock::OperationSet {
+                mode: if level(value)? == 0 { 0x00 } else { 0xff },
+            }
+            .into(),
+        ),
         _ => None,
     }
 }
@@ -337,6 +450,7 @@ pub fn get_command(id: &ValueId) -> Option<Command> {
         basic::ID => Some(basic::Get {}.into()),
         binary_switch::ID => Some(binary_switch::Get {}.into()),
         multilevel_switch::ID => Some(multilevel_switch::Get {}.into()),
+        door_lock::ID => Some(door_lock::OperationGet {}.into()),
         _ => None,
     }
 }
@@ -373,6 +487,82 @@ mod tests {
         let v = &from_command(3, 0, &idle)[0];
         assert_eq!(v.id.property, "home_security_motion_sensor_status");
         assert!(matches!(v.value, ValueKind::State { id: 0, .. }));
+    }
+
+    #[test]
+    fn door_lock_values() {
+        // Secured, door closed, bolt locked, latch closed, no timeout.
+        let c = Command::parse(&[0x62, 0x03, 0xff, 0x00, 0b101, 0xfe, 0xfe]).unwrap();
+        let v = from_command(2, 0, &c);
+        let get = |p: &str| v.iter().find(|u| u.id.property == p).unwrap();
+        assert_eq!(get("locked").value, ValueKind::Bool(true));
+        assert!(get("locked").writable);
+        assert_eq!(get("locked").id.key(), "door_lock/locked");
+        assert_eq!(
+            get("mode").value,
+            ValueKind::State {
+                id: 0xff,
+                label: "Secured".into()
+            }
+        );
+        let label = |p: &str| match &get(p).value {
+            ValueKind::State { label, .. } => label.clone(),
+            other => panic!("{other:?}"),
+        };
+        assert_eq!(
+            (label("door"), label("bolt"), label("latch")),
+            ("closed".into(), "locked".into(), "closed".into())
+        );
+        // Unknown (a jammed bolt) is not locked.
+        let c = Command::parse(&[0x62, 0x03, 0xfe, 0x00, 0b010, 0xfe, 0xfe, 0xff, 0x00]).unwrap();
+        let v = from_command(2, 0, &c);
+        assert_eq!(v[0].value, ValueKind::Bool(false));
+        let id = v[0].id.clone();
+        assert_eq!(
+            set_command(&id, &ValueKind::Bool(true)).unwrap().encode(),
+            vec![0x62, 0x01, 0xff]
+        );
+        assert_eq!(
+            set_command(&id, &ValueKind::Bool(false)).unwrap().encode(),
+            vec![0x62, 0x01, 0x00]
+        );
+        assert_eq!(get_command(&id).unwrap().encode(), vec![0x62, 0x02]);
+    }
+
+    #[test]
+    fn access_control_notifications_name_the_slot_and_never_the_code() {
+        // Keypad unlock by slot 3, as one byte.
+        let c = Command::parse(&[0x71, 0x05, 0, 0, 0, 0xff, 0x06, 0x06, 0x01, 0x03]).unwrap();
+        let v = &from_command(2, 0, &c)[0];
+        assert_eq!(v.id.property, "access_control_event");
+        assert_eq!(
+            v.value,
+            ValueKind::State {
+                id: 6,
+                label: "Keypad unlock operation".into()
+            }
+        );
+        assert_eq!(v.user_id, Some(3));
+        // The same as a whole User Code Report: slot 7, occupied, code 246810.
+        let mut f = vec![0x71, 0x05, 0, 0, 0, 0xff, 0x06, 0x06, 0x0a];
+        f.extend_from_slice(&[0x63, 0x03, 0x07, 0x01]);
+        f.extend_from_slice(b"246810");
+        let c = Command::parse(&f).unwrap();
+        let v = &from_command(2, 0, &c)[0];
+        assert_eq!(v.user_id, Some(7));
+        assert!(!format!("{v:?}").contains("246810"));
+        // A manual unlock names no slot; a jam is a state.
+        let c = Command::parse(&[0x71, 0x05, 0, 0, 0, 0xff, 0x06, 0x02, 0x00]).unwrap();
+        assert_eq!(from_command(2, 0, &c)[0].user_id, None);
+        let c = Command::parse(&[0x71, 0x05, 0, 0, 0, 0xff, 0x06, 0x0b, 0x00]).unwrap();
+        let v = &from_command(2, 0, &c)[0];
+        assert_eq!(v.id.property, "access_control_lock_state");
+        assert_eq!(notification_user_id(0x07, 0x06, &[3]), None);
+        assert_eq!(notification_user_id(0x06, 0x22, &[0x01, 0x2c]), Some(300));
+        assert_eq!(
+            notification_user_id(0x06, 0x06, &[0x63, 0x0d, 1, 0x01, 0x2c, 1, 4, 1, 2, 3, 4]),
+            Some(300)
+        );
     }
 
     #[test]

@@ -7,6 +7,7 @@ pub mod device_config;
 pub mod firmware;
 mod inclusion;
 mod interview;
+mod lock;
 pub mod node;
 mod nvm;
 pub mod nvm3;
@@ -14,11 +15,14 @@ pub mod store;
 pub mod values;
 
 pub use controller::{
-    Controller, ControllerInfo, Events, HostConfig, Topology, TopologyNode, MAX_PENDING_EVENTS,
+    Controller, ControllerInfo, Events, HostConfig, Supervised, Topology, TopologyNode,
+    MAX_PENDING_EVENTS,
 };
 pub use inclusion::{GrantPolicy, InclusionOptions, InclusionResult};
+pub use lock::{UserCodeStatus, LOCK_SECURED, LOCK_UNSECURED};
 pub use node::{NodeRecord, NodeStatus};
 pub use values::{ValueId, ValueKind, ValueUpdate};
+pub use zwave_cc::Secret;
 pub use zwave_security::SecurityClass;
 pub use zwave_serial::NodeId;
 
@@ -181,6 +185,18 @@ pub enum Error {
     /// A security exchange failed.
     #[error("security: {0}")]
     Security(String),
+    /// The node received the command and failed it (Supervision status
+    /// Fail): a bolt that jammed, a user code the lock refused.
+    #[error("node {0} failed the command")]
+    Failed(NodeId),
+    /// The node does not support the command (Supervision status No
+    /// Support), or lacks the command class.
+    #[error("node {0} does not support the command")]
+    NoSupport(NodeId),
+    /// The caller's arguments are wrong (a slot out of range, a code that
+    /// is not 4 to 10 digits). The text never holds a code.
+    #[error("{0}")]
+    Invalid(String),
     /// No such node.
     #[error("no node {0}")]
     UnknownNode(NodeId),

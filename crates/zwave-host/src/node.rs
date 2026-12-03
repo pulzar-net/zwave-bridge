@@ -100,6 +100,13 @@ pub struct Capabilities {
     /// Multilevel switch primary type.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub switch_type: Option<u8>,
+    /// User Code: the number of user code slots.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub user_codes: Option<u16>,
+    /// Door Lock (version 4): the door components the lock reports on, as
+    /// bits: 0 door, 1 bolt, 2 latch.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub door_components: Option<u8>,
 }
 
 /// An endpoint: the root device (0) or a Multi Channel endpoint.

@@ -441,6 +441,12 @@ impl S2Manager {
         self.spans.remove(&peer);
     }
 
+    /// Whether `peer` was sent a Nonce Report and has not used it yet: its
+    /// next frame is expected to bring the SPAN.
+    pub fn awaits_span(&self, peer: u16) -> bool {
+        matches!(self.spans.get(&peer), Some(Span::LocalEi(_)))
+    }
+
     /// Whether a frame to `peer` can be encrypted right now (with the default key).
     pub fn can_encrypt(&self, peer: u16) -> bool {
         match self.spans.get(&peer) {
@@ -483,11 +489,20 @@ impl S2Manager {
         Ok(vec![CC_SECURITY_2, cmd::NONCE_GET, seq])
     }
 
-    /// Builds a Nonce Report with a fresh REI (SOS), optionally also flagging MOS.
+    /// Builds a Nonce Report with an REI (SOS), optionally also flagging MOS.
     /// Any SPAN with the peer is replaced.
+    ///
+    /// An REI the peer has not used yet is sent again rather than replaced.
+    /// When several frames from the peer fail to decrypt in a row (it sent
+    /// a burst while our own frame crossed it), each one is answered, and
+    /// with a fresh REI each time the peer's retry, built on an earlier
+    /// answer, could never be read: the two sides would chase each other.
     pub fn nonce_report(&mut self, peer: u16, mos: bool) -> Result<Vec<u8>, Error> {
         let seq = self.next_sequence(peer)?;
-        let rei = random_bytes::<16>()?;
+        let rei = match self.spans.get(&peer) {
+            Some(Span::LocalEi(rei)) => *rei,
+            _ => random_bytes::<16>()?,
+        };
         self.spans.insert(peer, Span::LocalEi(rei));
         let mut v = vec![
             CC_SECURITY_2,

@@ -347,6 +347,13 @@ pub struct Capabilities {
     /// The multilevel switch's primary type.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub switch_type: Option<u8>,
+    /// A lock's number of user code slots.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub user_codes: Option<u16>,
+    /// The door components a lock reports on, as bits: 0 door, 1 bolt,
+    /// 2 latch (Door Lock version 4).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub door_components: Option<u8>,
 }
 
 /// An endpoint: the root device (`0`) or a Multi Channel endpoint.
@@ -387,6 +394,8 @@ impl From<&zwave_host::node::Endpoint> for Endpoint {
                 notifications: e.caps.notifications.clone(),
                 binary_sensors: e.caps.binary_sensors.clone(),
                 switch_type: e.caps.switch_type,
+                user_codes: e.caps.user_codes,
+                door_components: e.caps.door_components,
             },
         }
     }
@@ -638,6 +647,11 @@ pub struct ValueMessage {
     /// The unit, such as `°C`, `%` or `kWh`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub unit: Option<String>,
+    /// For a lock's Access Control notification about a user code (a keypad
+    /// lock or unlock, a code added or deleted): the user code slot. The
+    /// code is never published.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub user_id: Option<u16>,
 }
 
 impl ValueMessage {
@@ -656,6 +670,7 @@ impl ValueMessage {
             value,
             state,
             unit: v.unit.map(String::from),
+            user_id: v.user_id,
         }
     }
 }
@@ -759,7 +774,8 @@ pub struct NodeCommand {
     pub cc: u16,
     /// The command's name, such as `central_scene_notification`.
     pub command: String,
-    /// The command as received, hex.
+    /// The command as received, hex. Empty for a User Code command: its
+    /// frame may hold a code, which the bridge never publishes.
     pub frame: String,
 }
 
@@ -982,6 +998,74 @@ pub enum BridgeEvent {
 // ---------------------------------------------------------------------------
 // Requests and responses
 
+/// What kind of error a failed request is.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "unstable-asyncapi-docs", derive(JsonSchema))]
+pub enum ErrorKind {
+    /// The request's arguments are wrong: a missing node, a slot out of
+    /// range, a code that is not 4 to 10 digits.
+    #[serde(rename = "invalid")]
+    Invalid,
+    /// There is no such node.
+    #[serde(rename = "unknown_node")]
+    UnknownNode,
+    /// The node does not have the command class, or says it does not
+    /// support the command.
+    #[serde(rename = "unsupported")]
+    Unsupported,
+    /// The node did not acknowledge: out of range, without power, or gone.
+    #[serde(rename = "unreachable")]
+    Unreachable,
+    /// The node acknowledged and did not answer in time.
+    #[serde(rename = "timeout")]
+    Timeout,
+    /// The node received the command and failed it: a jammed bolt, a user
+    /// code the lock refuses (for one, a code another slot holds).
+    #[serde(rename = "rejected")]
+    Rejected,
+    /// Anything else.
+    #[serde(rename = "failed")]
+    Failed,
+}
+
+/// A failed request: its kind and its text.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RequestError {
+    /// The kind.
+    pub kind: ErrorKind,
+    /// The text.
+    pub error: String,
+}
+
+impl RequestError {
+    /// Wrong arguments.
+    pub fn invalid(error: impl Into<String>) -> Self {
+        RequestError {
+            kind: ErrorKind::Invalid,
+            error: error.into(),
+        }
+    }
+}
+
+impl From<zwave_host::Error> for RequestError {
+    fn from(e: zwave_host::Error) -> Self {
+        use zwave_host::Error as E;
+        let kind = match &e {
+            E::Invalid(_) => ErrorKind::Invalid,
+            E::UnknownNode(_) => ErrorKind::UnknownNode,
+            E::NoSupport(_) => ErrorKind::Unsupported,
+            E::NoAck(_) | E::TransmitFailed(..) => ErrorKind::Unreachable,
+            E::Timeout(_) => ErrorKind::Timeout,
+            E::Failed(_) => ErrorKind::Rejected,
+            _ => ErrorKind::Failed,
+        };
+        RequestError {
+            kind,
+            error: e.to_string(),
+        }
+    }
+}
+
 macro_rules! response {
     ($(#[$doc:meta])* $name:ident, $data:ty, $summary:literal) => {
         $(#[$doc])*
@@ -1001,6 +1085,10 @@ macro_rules! response {
             /// What went wrong, when `ok` is `false`.
             #[serde(default, skip_serializing_if = "Option::is_none")]
             pub error: Option<String>,
+            /// What kind of thing went wrong, for a program to act on. The
+            /// lock requests give it; the other requests leave it out.
+            #[serde(default, skip_serializing_if = "Option::is_none")]
+            pub error_kind: Option<ErrorKind>,
             /// The request's `transaction`, echoed when it had one.
             #[serde(default, skip_serializing_if = "Option::is_none")]
             pub transaction: Option<Json>,
@@ -1010,8 +1098,17 @@ macro_rules! response {
             /// The response to a request with `transaction`.
             pub fn new(result: Result<$data, String>, transaction: Option<Json>) -> Self {
                 match result {
-                    Ok(data) => $name { ok: true, data: Some(data), error: None, transaction },
-                    Err(error) => $name { ok: false, data: None, error: Some(error), transaction },
+                    Ok(data) => $name { ok: true, data: Some(data), error: None, error_kind: None, transaction },
+                    Err(error) => $name { ok: false, data: None, error: Some(error), error_kind: None, transaction },
+                }
+            }
+
+            /// The response to a request with `transaction`, saying what
+            /// kind of error a failure is.
+            pub fn of(result: Result<$data, RequestError>, transaction: Option<Json>) -> Self {
+                match result {
+                    Ok(data) => $name { ok: true, data: Some(data), error: None, error_kind: None, transaction },
+                    Err(e) => $name { ok: false, data: None, error: Some(e.error), error_kind: Some(e.kind), transaction },
                 }
             }
         }
@@ -1471,6 +1568,173 @@ response!(
     "The mesh"
 );
 
+// ---------------------------------------------------------------------------
+// Locks
+
+/// A user code: 4 to 10 digits, as a string. It is a credential: it prints
+/// as `<redacted>`, the bridge logs the slot and never the code, and no
+/// topic the bridge publishes holds one.
+#[derive(Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[cfg_attr(feature = "unstable-asyncapi-docs", derive(JsonSchema))]
+#[serde(transparent)]
+pub struct UserCode(pub String);
+
+impl std::fmt::Debug for UserCode {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("<redacted>")
+    }
+}
+
+request!(
+    /// Lock or unlock a door lock, on `bridge/request/lock`. The answer
+    /// comes when the bolt has moved, or when the lock says it could not.
+    LockRequest, "Lock or unlock a door" {
+        /// The node.
+        node: Option<u16>,
+        /// `true` to lock, `false` to unlock.
+        locked: Option<bool>,
+        /// The endpoint; 0, the root device, when left out.
+        endpoint: Option<u8>,
+    }
+);
+
+/// A lock's state after a `lock` request.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "unstable-asyncapi-docs", derive(JsonSchema))]
+pub struct LockData {
+    /// The node.
+    pub node: u16,
+    /// Whether the door is locked now.
+    pub locked: bool,
+    /// The Door Lock mode the lock reports: 255 secured, 0 unsecured.
+    pub mode: u8,
+}
+
+response!(
+    /// The response to `lock`, once the bolt is where it was sent.
+    /// `error_kind` is `rejected` when the lock failed the command (a
+    /// jammed bolt) and `unreachable` when it did not acknowledge.
+    LockResponse,
+    LockData,
+    "The door is locked or unlocked"
+);
+
+request!(
+    /// Set the user code of a slot, on `bridge/request/set_user_code`. The
+    /// payload holds the code: keep the broker local or restrict the topic,
+    /// and never retain the message.
+    SetUserCodeRequest, "Set a lock's user code" {
+        /// The node.
+        node: Option<u16>,
+        /// The slot (user id), from 1.
+        slot: Option<u16>,
+        /// The code: 4 to 10 digits, as a string.
+        code: Option<UserCode>,
+    }
+);
+
+/// A user code slot.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "unstable-asyncapi-docs", derive(JsonSchema))]
+pub struct SlotData {
+    /// The node.
+    pub node: u16,
+    /// The slot; 0 when every slot was cleared.
+    pub slot: u16,
+}
+
+response!(
+    /// The response to `set_user_code`, once the lock has stored the code.
+    /// `error_kind` is `rejected` when the lock refused it, for one because
+    /// another slot holds the same code. Neither the response nor the
+    /// error ever holds the code.
+    SetUserCodeResponse,
+    SlotData,
+    "The user code is set"
+);
+
+request!(
+    /// Clear a user code slot, on `bridge/request/clear_user_code`; slot 0
+    /// clears every slot.
+    ClearUserCodeRequest, "Clear a lock's user code" {
+        /// The node.
+        node: Option<u16>,
+        /// The slot, or 0 for all of them.
+        slot: Option<u16>,
+    }
+);
+
+response!(
+    /// The response to `clear_user_code`.
+    ClearUserCodeResponse,
+    SlotData,
+    "The user code is cleared"
+);
+
+request!(
+    /// Ask what a user code slot holds, on `bridge/request/user_code`. The
+    /// answer says whether the slot is in use, never the code.
+    UserCodeRequest, "Read a user code slot's status" {
+        /// The node.
+        node: Option<u16>,
+        /// The slot, from 1.
+        slot: Option<u16>,
+    }
+);
+
+/// What a user code slot holds.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "unstable-asyncapi-docs", derive(JsonSchema))]
+pub struct UserCodeData {
+    /// The node.
+    pub node: u16,
+    /// The slot.
+    pub slot: u16,
+    /// `available` (empty), `occupied`, `disabled`, `messaging`,
+    /// `passage_mode`, `not_available` or `other`.
+    pub status: String,
+    /// The number of slots the lock has, when the interview found it.
+    pub slots: Option<u16>,
+}
+
+response!(
+    /// The response to `user_code`.
+    UserCodeResponse,
+    UserCodeData,
+    "The slot's status"
+);
+
+request!(
+    /// Ask a node for its state now, on `bridge/request/refresh`: a lock's
+    /// bolt and the battery level. The values are published as usual, and
+    /// the answer holds them too.
+    RefreshRequest, "Read a node's state now" {
+        /// The node.
+        node: Option<u16>,
+    }
+);
+
+/// A node's state, read now.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "unstable-asyncapi-docs", derive(JsonSchema))]
+pub struct RefreshData {
+    /// The node.
+    pub node: u16,
+    /// Whether the door is locked; `null` for a node that is not a lock.
+    pub locked: Option<bool>,
+    /// The Door Lock mode; `null` for a node that is not a lock.
+    pub mode: Option<u8>,
+    /// The battery level in percent; `null` for a node without a battery.
+    pub battery: Option<u8>,
+}
+
+response!(
+    /// The response to `refresh`.
+    RefreshResponse,
+    RefreshData,
+    "The node's state"
+);
+
 response!(
     /// The response to a request the bridge does not know, or one it could
     /// not read; `error` says which.
@@ -1508,7 +1772,7 @@ pub struct DiscoveryConfig {
     pub availability_topic: String,
     /// The node, as a Home Assistant device.
     pub device: DiscoveryDevice,
-    /// The value's `/set` topic, for switches and lights.
+    /// The value's `/set` topic, for switches, lights and locks.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub command_topic: Option<String>,
     /// Picks the state out of the value.

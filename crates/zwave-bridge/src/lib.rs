@@ -454,11 +454,17 @@ impl Bridge {
                 endpoint,
                 command,
             } => {
+                // A User Code command holds a credential: its frame is not published.
+                let frame = if command.cc() == zwave_cc::user_code::ID {
+                    String::new()
+                } else {
+                    hex(&command.encode())
+                };
                 let body = api::NodeCommand {
                     endpoint,
                     cc: command.cc(),
                     command: command.name().to_string(),
-                    frame: hex(&command.encode()),
+                    frame,
                 };
                 self.publish(&format!("{}/nodes/{node}/command", self.base), &body, false)
                     .await;
@@ -534,7 +540,12 @@ impl Bridge {
             }
         };
         let transaction = args.get("transaction").cloned();
-        debug!(%action, %args, "request");
+        if action == "set_user_code" {
+            // Its arguments hold a credential: the slot is logged, never the code.
+            debug!(%action, node = %args["node"], slot = %args["slot"], "request");
+        } else {
+            debug!(%action, %args, "request");
+        }
         self.handle_request(action, args, transaction).await;
     }
 
@@ -603,6 +614,7 @@ impl Bridge {
                     ok: c.stop_inclusion(),
                     data: None,
                     error: None,
+                    error_kind: None,
                     transaction: t,
                 };
                 self.respond(action, &body).await;
@@ -613,6 +625,7 @@ impl Bridge {
                     ok: c.grant_security_classes(api::host_classes(&a.classes)),
                     data: None,
                     error: None,
+                    error_kind: None,
                     transaction: t,
                 };
                 self.respond(action, &body).await;
@@ -627,6 +640,7 @@ impl Bridge {
                     ok: c.validate_dsk(pin),
                     data: None,
                     error: None,
+                    error_kind: None,
                     transaction: t,
                 };
                 self.respond(action, &body).await;
@@ -829,6 +843,113 @@ impl Bridge {
                     api::TopologyResponse::new(Ok(c.topology().into()), t)
                 });
             }
+            "lock" => {
+                let a = args!(api::LockRequest);
+                self.respond_later(action, async move {
+                    let r = async {
+                        let (Some(n), Some(locked)) = (a.node, a.locked) else {
+                            return Err(api::RequestError::invalid("give \"node\" and \"locked\""));
+                        };
+                        let mode = if locked {
+                            zwave_host::LOCK_SECURED
+                        } else {
+                            zwave_host::LOCK_UNSECURED
+                        };
+                        let r = c.set_door_lock(n, a.endpoint.unwrap_or(0), mode).await?;
+                        Ok(api::LockData {
+                            node: n,
+                            locked: r.mode == zwave_host::LOCK_SECURED,
+                            mode: r.mode,
+                        })
+                    };
+                    api::LockResponse::of(r.await, t)
+                });
+            }
+            "set_user_code" => {
+                // A parse error could quote the payload, and the payload
+                // holds the code: say only what is expected.
+                let Ok(a) = serde_json::from_value::<api::SetUserCodeRequest>(args) else {
+                    let e = api::RequestError::invalid(
+                        "set_user_code: give \"node\", \"slot\" and \"code\" (a string of digits)",
+                    );
+                    return self
+                        .respond(action, &api::SetUserCodeResponse::of(Err(e), t))
+                        .await;
+                };
+                self.respond_later(action, async move {
+                    let r = async {
+                        let (Some(n), Some(slot), Some(code)) = (a.node, a.slot, a.code) else {
+                            return Err(api::RequestError::invalid(
+                                "give \"node\", \"slot\" and \"code\"",
+                            ));
+                        };
+                        let code = zwave_host::Secret::from(code.0.as_str());
+                        c.set_user_code(n, slot, &code).await?;
+                        Ok(api::SlotData { node: n, slot })
+                    };
+                    api::SetUserCodeResponse::of(r.await, t)
+                });
+            }
+            "clear_user_code" => {
+                let a = args!(api::ClearUserCodeRequest);
+                self.respond_later(action, async move {
+                    let r = async {
+                        let (Some(n), Some(slot)) = (a.node, a.slot) else {
+                            return Err(api::RequestError::invalid(
+                                "give \"node\" and \"slot\" (0 clears every slot)",
+                            ));
+                        };
+                        c.clear_user_code(n, slot).await?;
+                        Ok(api::SlotData { node: n, slot })
+                    };
+                    api::ClearUserCodeResponse::of(r.await, t)
+                });
+            }
+            "user_code" => {
+                let a = args!(api::UserCodeRequest);
+                self.respond_later(action, async move {
+                    let r = async {
+                        let (Some(n), Some(slot)) = (a.node, a.slot) else {
+                            return Err(api::RequestError::invalid("give \"node\" and \"slot\""));
+                        };
+                        let status = c.user_code_status(n, slot).await?;
+                        Ok(api::UserCodeData {
+                            node: n,
+                            slot,
+                            status: status.as_str().to_string(),
+                            slots: c.user_code_slots(n),
+                        })
+                    };
+                    api::UserCodeResponse::of(r.await, t)
+                });
+            }
+            "refresh" => {
+                let a = args!(api::RefreshRequest);
+                self.respond_later(action, async move {
+                    let r = async {
+                        let Some(n) = a.node else {
+                            return Err(api::RequestError::invalid("give \"node\""));
+                        };
+                        let rec = c.node(n).ok_or(zwave_host::Error::UnknownNode(n))?;
+                        let mut data = api::RefreshData {
+                            node: n,
+                            locked: None,
+                            mode: None,
+                            battery: None,
+                        };
+                        if rec.root().supports(zwave_cc::door_lock::ID) {
+                            let r = c.door_lock_state(n, 0).await?;
+                            data.locked = Some(r.mode == zwave_host::LOCK_SECURED);
+                            data.mode = Some(r.mode);
+                        }
+                        if rec.root().supports(zwave_cc::battery::ID) {
+                            data.battery = Some(c.battery_level(n).await?);
+                        }
+                        Ok(data)
+                    };
+                    api::RefreshResponse::of(r.await, t)
+                });
+            }
             other => {
                 let body = api::ErrorResponse::new(Err(format!("unknown request {other}")), t);
                 self.respond(other, &body).await;
@@ -854,12 +975,15 @@ impl Bridge {
         else {
             return;
         };
-        let switch = cc == 0x25;
+        // A lock takes on and off like a switch, and Home Assistant's LOCK and UNLOCK.
+        let switch = matches!(cc, 0x25 | 0x62);
         let value = match api::SetRequest::parse(payload).value() {
             api::SetValue::Bool(b) => Some(ValueKind::Bool(*b)),
             api::SetValue::Number(f) if switch => Some(ValueKind::Bool(*f != 0.0)),
             api::SetValue::Number(f) => Some(ValueKind::Level(f.clamp(0.0, 255.0) as u8)),
             api::SetValue::Text(w) => match w.to_ascii_uppercase().as_str() {
+                "LOCK" if cc == 0x62 => Some(ValueKind::Bool(true)),
+                "UNLOCK" if cc == 0x62 => Some(ValueKind::Bool(false)),
                 "ON" | "TRUE" if switch => Some(ValueKind::Bool(true)),
                 "ON" | "TRUE" => Some(ValueKind::Level(0xff)),
                 "OFF" | "FALSE" if switch => Some(ValueKind::Bool(false)),

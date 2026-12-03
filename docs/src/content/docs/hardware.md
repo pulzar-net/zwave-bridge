@@ -78,13 +78,16 @@ Devices work through the command classes zwave-bridge implements:
 | Switches and dimmers | Basic, Binary Switch, Multilevel Switch |
 | Sensors | Binary Sensor, Multilevel Sensor, Notification, Battery |
 | Energy | Meter |
+| Door locks (simulator-tested only) | Door Lock, User Code |
 | Configuration and management | Configuration, Association, Version, Manufacturer Specific, Z-Wave Plus Info, Wake Up, Device Reset Locally, Application Status |
 | Transport | Multi Channel, Supervision, Transport Service, CRC-16 Encapsulation |
 | Security | Security 0, Security 2 |
 | Firmware (since 0.2.0) | Firmware Update Meta Data |
 
 A device that relies on a command class not in this list includes and
-interviews, but its other functions do not appear. Thermostats, locks,
+interviews, but its other functions do not appear. Door locks (Door Lock
+and User Code) are supported in code and tested against a simulator and
+against zwave-js, but not yet on a real lock. Thermostats,
 color bulbs, window coverings and scene controllers are among those not
 supported yet; see the [roadmap](https://github.com/pulzar-net/zwave-bridge#roadmap).
 

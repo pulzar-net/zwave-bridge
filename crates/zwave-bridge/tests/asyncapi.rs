@@ -311,6 +311,56 @@ const SPEC: &str = "docs/public/asyncapi.json";
     address = "zwave/bridge/response/topology",
     description = "The answer to `topology`."
 )]
+#[asyncapi_channel(
+    name = "lockRequest",
+    address = "zwave/bridge/request/lock",
+    description = "Lock or unlock a door lock; the answer comes when the bolt has moved."
+)]
+#[asyncapi_channel(
+    name = "lockResponse",
+    address = "zwave/bridge/response/lock",
+    description = "The answer to `lock`."
+)]
+#[asyncapi_channel(
+    name = "setUserCodeRequest",
+    address = "zwave/bridge/request/set_user_code",
+    description = "Set a lock's user code. The payload holds the code: restrict the topic and never retain it."
+)]
+#[asyncapi_channel(
+    name = "setUserCodeResponse",
+    address = "zwave/bridge/response/set_user_code",
+    description = "The answer to `set_user_code`."
+)]
+#[asyncapi_channel(
+    name = "clearUserCodeRequest",
+    address = "zwave/bridge/request/clear_user_code",
+    description = "Clear a lock's user code slot; slot 0 clears every slot."
+)]
+#[asyncapi_channel(
+    name = "clearUserCodeResponse",
+    address = "zwave/bridge/response/clear_user_code",
+    description = "The answer to `clear_user_code`."
+)]
+#[asyncapi_channel(
+    name = "userCodeRequest",
+    address = "zwave/bridge/request/user_code",
+    description = "Ask whether a user code slot is in use. The code is never given."
+)]
+#[asyncapi_channel(
+    name = "userCodeResponse",
+    address = "zwave/bridge/response/user_code",
+    description = "The answer to `user_code`."
+)]
+#[asyncapi_channel(
+    name = "refreshRequest",
+    address = "zwave/bridge/request/refresh",
+    description = "Read a node's state now: a lock's bolt and the battery level."
+)]
+#[asyncapi_channel(
+    name = "refreshResponse",
+    address = "zwave/bridge/response/refresh",
+    description = "The answer to `refresh`."
+)]
 // Home Assistant.
 #[asyncapi_channel(
     name = "homeAssistantDiscovery",
@@ -319,7 +369,7 @@ const SPEC: &str = "docs/public/asyncapi.json";
     parameter(
         name = "component",
         description = "The entity type.",
-        enum_values = ["sensor", "binary_sensor", "switch", "light"]
+        enum_values = ["sensor", "binary_sensor", "switch", "light", "lock"]
     ),
     parameter(
         name = "node_id",
@@ -376,6 +426,16 @@ const SPEC: &str = "docs/public/asyncapi.json";
 #[asyncapi_operation(name = "sendConfigure", summary = "The parameters are set", action = "send", channel = "configureResponse", description = "Published once per request, echoing its `transaction`. Not retained.", messages = [ConfigureResponse], mqtt(qos = 1, retain = false))]
 #[asyncapi_operation(name = "receiveTopology", summary = "Map the mesh", action = "receive", channel = "topologyRequest", description = "Read from any client; the answer comes on the matching response channel.", messages = [TopologyRequest], mqtt(qos = 1))]
 #[asyncapi_operation(name = "sendTopology", summary = "The mesh", action = "send", channel = "topologyResponse", description = "Published once per request, echoing its `transaction`. Not retained.", messages = [TopologyResponse], mqtt(qos = 1, retain = false))]
+#[asyncapi_operation(name = "receiveLock", summary = "Lock or unlock a door", action = "receive", channel = "lockRequest", description = "Read from any client; the answer comes on the matching response channel.", messages = [LockRequest], mqtt(qos = 1))]
+#[asyncapi_operation(name = "sendLock", summary = "The door is locked or unlocked", action = "send", channel = "lockResponse", description = "Published once per request, echoing its `transaction`. Not retained.", messages = [LockResponse], mqtt(qos = 1, retain = false))]
+#[asyncapi_operation(name = "receiveSetUserCode", summary = "Set a lock's user code", action = "receive", channel = "setUserCodeRequest", description = "Read from any client; the answer comes on the matching response channel.", messages = [SetUserCodeRequest], mqtt(qos = 1))]
+#[asyncapi_operation(name = "sendSetUserCode", summary = "The user code is set", action = "send", channel = "setUserCodeResponse", description = "Published once per request, echoing its `transaction`. Not retained.", messages = [SetUserCodeResponse], mqtt(qos = 1, retain = false))]
+#[asyncapi_operation(name = "receiveClearUserCode", summary = "Clear a lock's user code", action = "receive", channel = "clearUserCodeRequest", description = "Read from any client; the answer comes on the matching response channel.", messages = [ClearUserCodeRequest], mqtt(qos = 1))]
+#[asyncapi_operation(name = "sendClearUserCode", summary = "The user code is cleared", action = "send", channel = "clearUserCodeResponse", description = "Published once per request, echoing its `transaction`. Not retained.", messages = [ClearUserCodeResponse], mqtt(qos = 1, retain = false))]
+#[asyncapi_operation(name = "receiveUserCode", summary = "Read a user code slot's status", action = "receive", channel = "userCodeRequest", description = "Read from any client; the answer comes on the matching response channel.", messages = [UserCodeRequest], mqtt(qos = 1))]
+#[asyncapi_operation(name = "sendUserCode", summary = "The slot's status", action = "send", channel = "userCodeResponse", description = "Published once per request, echoing its `transaction`. Not retained.", messages = [UserCodeResponse], mqtt(qos = 1, retain = false))]
+#[asyncapi_operation(name = "receiveRefresh", summary = "Read a node's state now", action = "receive", channel = "refreshRequest", description = "Read from any client; the answer comes on the matching response channel.", messages = [RefreshRequest], mqtt(qos = 1))]
+#[asyncapi_operation(name = "sendRefresh", summary = "The node's state", action = "send", channel = "refreshResponse", description = "Published once per request, echoing its `transaction`. Not retained.", messages = [RefreshResponse], mqtt(qos = 1, retain = false))]
 struct MqttApi;
 
 fn repo_root() -> PathBuf {

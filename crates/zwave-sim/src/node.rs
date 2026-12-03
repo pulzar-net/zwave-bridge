@@ -3,9 +3,10 @@
 
 use std::collections::BTreeMap;
 use zwave_cc::{
-    association, basic, battery, binary_switch, configuration, firmware_update_md,
+    association, basic, battery, binary_switch, configuration, door_lock, firmware_update_md,
     manufacturer_specific, meter, multilevel_sensor, notification, security, security_2,
-    supervision, version, wake_up, zwave_plus_info, Command, Value,
+    supervision, transport_service, user_code, user_codes, version, wake_up, zwave_plus_info,
+    Command, Secret, Value,
 };
 use zwave_security::dsk::Dsk;
 use zwave_security::kex::{bootstrap_keys, KeyPair, ECDH_CURVE25519, KEX_SCHEME_1};
@@ -32,6 +33,9 @@ pub struct NodeSpec {
     pub name: String,
     /// Always listening, or sleeping.
     pub listening: bool,
+    /// Frequently listening (FLiRS): a battery node, such as a lock, that
+    /// the controller reaches at any time by waking it with a beam.
+    pub flirs: bool,
     /// Security.
     pub security: Security,
     /// Joins by SmartStart instead of a button press.
@@ -58,6 +62,7 @@ impl NodeSpec {
         NodeSpec {
             name: name.into(),
             listening: true,
+            flirs: false,
             security: Security::None,
             smartstart: false,
             long_range: false,
@@ -86,6 +91,7 @@ impl NodeSpec {
         NodeSpec {
             name: name.into(),
             listening: false,
+            flirs: false,
             security: Security::S0,
             smartstart: false,
             long_range: false,
@@ -112,6 +118,7 @@ impl NodeSpec {
         NodeSpec {
             name: name.into(),
             listening: true,
+            flirs: false,
             security: Security::S2(requested),
             smartstart: false,
             long_range: false,
@@ -154,6 +161,56 @@ impl NodeSpec {
         s
     }
 
+    /// A battery deadbolt with a keypad: Door Lock 4, User Code 2 with 30
+    /// slots, Battery and Notification (Access Control), frequently
+    /// listening, with S2 Access Control.
+    pub fn lock(name: &str) -> Self {
+        NodeSpec {
+            name: name.into(),
+            listening: false,
+            flirs: true,
+            security: Security::S2(vec![SecurityClass::S2AccessControl]),
+            smartstart: false,
+            long_range: false,
+            generic: 0x40,
+            specific: 0x03,
+            ccs: vec![
+                (0x5e, 2),
+                (0x9f, 1),
+                (0x6c, 2),
+                (0x55, 2),
+                (0x62, 4),
+                (0x63, 2),
+                (0x80, 1),
+                (0x71, 8),
+                (0x72, 2),
+                (0x86, 3),
+                (0x85, 2),
+                (0x70, 4),
+            ],
+            secure_only: vec![0x62, 0x63, 0x80, 0x71, 0x72, 0x86, 0x85, 0x70],
+            product_id: 6,
+            private_key: [0x66; 32],
+        }
+    }
+
+    /// An older lock: Door Lock 2 and User Code 1, without Supervision, so
+    /// a host has to read back what it set.
+    pub fn lock_v1(name: &str) -> Self {
+        let mut s = Self::lock(name);
+        s.ccs.retain(|(c, _)| *c != 0x6c);
+        for (cc, v) in &mut s.ccs {
+            match cc {
+                0x62 => *v = 2,
+                0x63 => *v = 1,
+                _ => {}
+            }
+        }
+        s.product_id = 7;
+        s.private_key = [0x77; 32];
+        s
+    }
+
     /// The node's DSK.
     pub fn dsk(&self) -> Dsk {
         Dsk::from_public_key(KeyPair::from_private(self.private_key).public())
@@ -188,7 +245,7 @@ impl NodeSpec {
         NodeProtocolInfo {
             listening: self.listening,
             routing: self.listening,
-            flirs_1000: false,
+            flirs_1000: self.flirs,
             flirs_250: false,
             beaming: true,
             controller: false,
@@ -244,6 +301,24 @@ pub struct SimNode {
     pub params: BTreeMap<u8, (u8, i32)>,
     /// Every command received, decrypted, for tests to inspect.
     pub received: Vec<Vec<u8>>,
+    /// Lock: the Door Lock mode (`0xFF` secured, `0x00` unsecured, `0xFE` unknown).
+    pub lock_mode: u8,
+    /// Lock: the bolt is blocked, so it cannot be moved.
+    pub jammed: bool,
+    /// Lock: user codes by slot, as status and code.
+    pub codes: BTreeMap<u16, (u8, Vec<u8>)>,
+    /// Lock: the number of user code slots.
+    pub code_slots: u16,
+    /// Lock: the keypad is disabled after too many wrong codes.
+    pub keypad_disabled: bool,
+    /// Battery level, percent (`0xFF` reports "low").
+    pub battery: u8,
+    wrong_codes: u8,
+    supervision_status: u8,
+    deferring: bool,
+    deferred: Vec<Command>,
+    reassembler: transport_service::Reassembler,
+    transport_session: u8,
     keypair: KeyPair,
     s2: S2Manager,
     s0: S0Manager,
@@ -255,6 +330,51 @@ pub struct SimNode {
 }
 
 const CTRL: u16 = 1;
+
+/// The largest frame a node sends in one piece; longer ones go out as
+/// Transport Service segments, as on the radio.
+const MAX_FRAME: usize = 46;
+
+mod door_lock_mode {
+    pub const UNSECURED: u8 = 0x00;
+    pub const UNKNOWN: u8 = 0xfe;
+    pub const SECURED: u8 = 0xff;
+}
+
+/// Access Control notification events a lock sends.
+mod access {
+    pub const MANUAL_LOCK: u8 = 0x01;
+    pub const MANUAL_UNLOCK: u8 = 0x02;
+    pub const RF_LOCK: u8 = 0x03;
+    pub const RF_UNLOCK: u8 = 0x04;
+    pub const KEYPAD_LOCK: u8 = 0x05;
+    pub const KEYPAD_UNLOCK: u8 = 0x06;
+    pub const AUTO_LOCK: u8 = 0x09;
+    pub const JAMMED: u8 = 0x0b;
+    pub const ALL_CODES_DELETED: u8 = 0x0c;
+    pub const CODE_DELETED: u8 = 0x0d;
+    pub const CODE_ADDED: u8 = 0x0e;
+    pub const CODE_DUPLICATE: u8 = 0x0f;
+    pub const KEYPAD_DISABLED: u8 = 0x10;
+    pub const ALL: [u8; 13] = [
+        MANUAL_LOCK,
+        MANUAL_UNLOCK,
+        RF_LOCK,
+        RF_UNLOCK,
+        KEYPAD_LOCK,
+        KEYPAD_UNLOCK,
+        AUTO_LOCK,
+        JAMMED,
+        ALL_CODES_DELETED,
+        CODE_DELETED,
+        CODE_ADDED,
+        CODE_DUPLICATE,
+        KEYPAD_DISABLED,
+    ];
+}
+
+/// Wrong codes in a row before the keypad is disabled.
+const WRONG_CODE_LIMIT: u8 = 3;
 
 impl SimNode {
     /// A node out of any network.
@@ -279,6 +399,18 @@ impl SimNode {
             fw_rx: None,
             params: BTreeMap::new(),
             received: vec![],
+            lock_mode: door_lock_mode::SECURED,
+            jammed: false,
+            codes: BTreeMap::new(),
+            code_slots: 30,
+            keypad_disabled: false,
+            battery: 87,
+            wrong_codes: 0,
+            supervision_status: 0xff,
+            deferring: false,
+            deferred: vec![],
+            reassembler: transport_service::Reassembler::default(),
+            transport_session: 0,
             keypair,
             s2: S2Manager::new(0, 0),
             s0: S0Manager::new(0, &TEMP_KEY),
@@ -308,9 +440,14 @@ impl SimNode {
         self.kex = None;
     }
 
-    /// Whether frames reach it now.
+    /// Whether frames reach it now. A frequently listening node is always
+    /// reachable: the controller's beam wakes it.
     pub fn reachable(&self) -> bool {
-        self.powered && self.id.is_some() && (self.spec.listening || self.awake)
+        self.powered && self.id.is_some() && (self.spec.listening || self.spec.flirs || self.awake)
+    }
+
+    fn is_lock(&self) -> bool {
+        self.spec.version_of(0x62) > 0
     }
 
     fn highest(&self) -> Sec {
@@ -323,9 +460,22 @@ impl SimNode {
         }
     }
 
+    /// Splits a frame too long for one transmission into Transport Service segments.
+    fn fit(&mut self, frame: Vec<u8>) -> Vec<Vec<u8>> {
+        if frame.len() <= MAX_FRAME {
+            return vec![frame];
+        }
+        self.transport_session = (self.transport_session + 1) & 0x0f;
+        transport_service::segment(
+            &frame,
+            self.transport_session,
+            transport_service::DEFAULT_SEGMENT,
+        )
+    }
+
     fn send(&mut self, plaintext: Vec<u8>, sec: Sec) -> Vec<Vec<u8>> {
         match sec {
-            Sec::Plain => vec![plaintext],
+            Sec::Plain => self.fit(plaintext),
             Sec::S2(key) => match self.s2.encrypt(
                 CTRL,
                 &plaintext,
@@ -336,11 +486,16 @@ impl SimNode {
             ) {
                 Ok(f) => {
                     self.last_s2 = Some((plaintext, key));
-                    vec![f]
+                    self.fit(f)
                 }
                 Err(_) => {
+                    // One nonce request serves everything waiting for it.
                     self.pending_s2.push((plaintext, key));
-                    vec![self.s2.nonce_get(CTRL).expect("rng")]
+                    if self.pending_s2.len() == 1 {
+                        vec![self.s2.nonce_get(CTRL).expect("rng")]
+                    } else {
+                        vec![]
+                    }
                 }
             },
             Sec::S0 => {
@@ -371,6 +526,9 @@ impl SimNode {
 
     /// Handles a frame from the controller; returns frames to send back.
     pub fn receive(&mut self, frame: &[u8]) -> Vec<Vec<u8>> {
+        if frame.first() == Some(&transport_service::CC) {
+            return self.receive_segment(frame);
+        }
         match (frame.first(), frame.get(1)) {
             (Some(0x9f), Some(0x01)) => vec![self.s2.nonce_report(CTRL, false).expect("rng")],
             (Some(0x9f), Some(0x02)) => {
@@ -378,8 +536,10 @@ impl SimNode {
                     return vec![];
                 }
                 let mut pending = std::mem::take(&mut self.pending_s2);
-                if pending.is_empty() {
-                    // Our last frame did not decrypt: send it again on the new SPAN.
+                // Nothing waiting: our last frame did not decrypt. Send it
+                // again on the new SPAN, once.
+                let again = pending.is_empty();
+                if again {
                     pending.extend(self.last_s2.take());
                 }
                 let mut out = vec![];
@@ -392,7 +552,12 @@ impl SimNode {
                             ..Default::default()
                         },
                     ) {
-                        Ok(f) => out.push(f),
+                        Ok(f) => {
+                            if !again {
+                                self.last_s2 = Some((p, key));
+                            }
+                            out.extend(self.fit(f));
+                        }
                         Err(_) => self.pending_s2.push((p, key)),
                     }
                 }
@@ -424,6 +589,26 @@ impl SimNode {
                 }
             }
             _ => self.application(frame, Sec::Plain),
+        }
+    }
+
+    /// A Transport Service segment: the datagram is handled once it is whole.
+    fn receive_segment(&mut self, frame: &[u8]) -> Vec<Vec<u8>> {
+        let Ok(seg) = transport_service::parse(frame) else {
+            return vec![];
+        };
+        let session = match &seg {
+            transport_service::Segment::First { session, .. }
+            | transport_service::Segment::Subsequent { session, .. } => *session,
+            _ => return vec![],
+        };
+        match self.reassembler.push(CTRL, seg) {
+            Ok(transport_service::Reassembly::Done(datagram)) => {
+                let mut out = vec![transport_service::complete(session)];
+                out.extend(self.receive(&datagram));
+                out
+            }
+            _ => vec![],
         }
     }
 
@@ -471,17 +656,31 @@ impl SimNode {
             return vec![];
         };
         if let Command::Supervision(supervision::Command::Get(g)) = &cmd {
-            let mut out = self.application(&g.command, sec);
+            self.supervision_status = 0xff;
+            // What the command makes the node report to its lifeline waits
+            // until the verdict is out: frames are encrypted in the order
+            // they are sent.
+            self.deferring = true;
+            let inner = self.application(&g.command, sec);
+            self.deferring = false;
             let rep: Command = supervision::Report {
                 more_status_updates: false,
                 wake_up_request: false,
                 session_id: g.session_id,
-                status: 0xff,
+                status: std::mem::replace(&mut self.supervision_status, 0xff),
                 duration: Some(0),
             }
             .into();
+            let mut out = inner;
             out.extend(self.send(rep.encode(), sec));
+            let reports = std::mem::take(&mut self.deferred);
+            out.extend(self.report_to_lifeline(reports));
             return out;
+        }
+        if self.is_lock() && self.supports(cmd.cc(), sec) {
+            if let Some(out) = self.lock_command(&cmd, sec) {
+                return out;
+            }
         }
         let reply: Option<Command> = match cmd {
             Command::Security2(c) => return self.kex(c, sec),
@@ -518,7 +717,11 @@ impl SimNode {
             Command::ZwavePlusInfo(zwave_plus_info::Command::Get(_)) => Some(
                 zwave_plus_info::Report {
                     zwave_plus_version: 2,
-                    role_type: if self.spec.listening { 5 } else { 6 },
+                    role_type: match (self.spec.listening, self.spec.flirs) {
+                        (true, _) => 5,
+                        (false, true) => 7,
+                        (false, false) => 6,
+                    },
                     node_type: 0,
                     installer_icon: 0x0c07,
                     user_icon: 0x0c07,
@@ -551,24 +754,22 @@ impl SimNode {
             Command::Notification(notification::Command::SupportedGet(_)) => Some(
                 notification::SupportedReport {
                     v1_alarm: false,
-                    types: vec![7],
+                    types: vec![if self.is_lock() { 6 } else { 7 }],
                 }
                 .into(),
             ),
             Command::Notification(notification::Command::EventSupportedGet(g)) => Some(
                 notification::EventSupportedReport {
                     notification_type: g.notification_type,
-                    events: vec![8],
+                    events: if self.is_lock() {
+                        access::ALL.iter().map(|&e| u16::from(e)).collect()
+                    } else {
+                        vec![8]
+                    },
                 }
                 .into(),
             ),
-            Command::Battery(battery::Command::Get(_)) => Some(
-                battery::Report {
-                    level: 87,
-                    ..Default::default()
-                }
-                .into(),
-            ),
+            Command::Battery(battery::Command::Get(_)) => Some(self.battery_report()),
             Command::WakeUp(wake_up::Command::IntervalCapabilitiesGet(_)) => Some(
                 wake_up::IntervalCapabilitiesReport {
                     minimum: 300,
@@ -692,6 +893,342 @@ impl SimNode {
             Some(r) => self.send(r.encode(), sec),
             None => vec![],
         }
+    }
+
+    fn battery_report(&self) -> Command {
+        battery::Report {
+            level: self.battery,
+            ..Default::default()
+        }
+        .into()
+    }
+
+    /// The Door Lock Operation Report for the bolt as it is.
+    pub fn lock_report(&self) -> Command {
+        let unlocked = self.lock_mode != door_lock_mode::SECURED;
+        let v3 = self.spec.version_of(0x62) >= 3;
+        door_lock::OperationReport {
+            mode: self.lock_mode,
+            outside_handles: 0,
+            inside_handles: 0,
+            // Door closed, latch closed, and the bolt as it is.
+            door_condition: 0b101 | (u8::from(unlocked) << 1),
+            timeout_minutes: 0xfe,
+            timeout_seconds: 0xfe,
+            target_mode: v3.then_some(self.lock_mode),
+            duration: v3.then_some(0),
+        }
+        .into()
+    }
+
+    /// An Access Control notification.
+    fn access_report(event: u8, params: Vec<u8>) -> Command {
+        notification::Report {
+            v1_alarm_type: 0,
+            v1_alarm_level: 0,
+            zensor_net_source: Some(0),
+            status: Some(0xff),
+            notification_type: Some(6),
+            event: Some(event),
+            sequence: Some(false),
+            params,
+            sequence_number: None,
+        }
+        .into()
+    }
+
+    /// Sends reports to the lifeline, if the node has one.
+    fn report_to_lifeline(&mut self, reports: Vec<Command>) -> Vec<Vec<u8>> {
+        if self.lifeline.is_empty() || self.id.is_none() {
+            return vec![];
+        }
+        if self.deferring {
+            self.deferred.extend(reports);
+            return vec![];
+        }
+        let sec = self.highest();
+        reports
+            .into_iter()
+            .flat_map(|r| self.send(r.encode(), sec))
+            .collect()
+    }
+
+    /// Moves the bolt as `event` says and reports it. A jammed bolt does not
+    /// move: the lock reports the jam instead. Returns whether it moved.
+    fn move_bolt(&mut self, mode: u8, event: u8, params: Vec<u8>) -> (bool, Vec<Vec<u8>>) {
+        if self.jammed {
+            self.lock_mode = door_lock_mode::UNKNOWN;
+            let reports = vec![
+                Self::access_report(access::JAMMED, vec![]),
+                self.lock_report(),
+            ];
+            return (false, self.report_to_lifeline(reports));
+        }
+        self.lock_mode = mode;
+        let reports = vec![Self::access_report(event, params), self.lock_report()];
+        (true, self.report_to_lifeline(reports))
+    }
+
+    /// Writes one user code slot as a Set does. `false` when the lock refuses.
+    fn write_code(&mut self, slot: u16, status: u8, code: &[u8]) -> (bool, Vec<Command>) {
+        if slot == 0 && status == 0 {
+            self.codes.clear();
+            return (
+                true,
+                vec![Self::access_report(access::ALL_CODES_DELETED, vec![])],
+            );
+        }
+        if slot == 0 || slot > self.code_slots {
+            return (false, vec![]);
+        }
+        if status == 0 {
+            self.codes.remove(&slot);
+            return (
+                true,
+                vec![Self::access_report(access::CODE_DELETED, vec![])],
+            );
+        }
+        let valid = (4..=10).contains(&code.len()) && code.iter().all(u8::is_ascii_digit);
+        if !valid || !matches!(status, 1 | 2) {
+            return (false, vec![]);
+        }
+        if self.codes.iter().any(|(s, (_, c))| *s != slot && c == code) {
+            return (
+                false,
+                vec![Self::access_report(access::CODE_DUPLICATE, vec![])],
+            );
+        }
+        self.codes.insert(slot, (status, code.to_vec()));
+        (true, vec![Self::access_report(access::CODE_ADDED, vec![])])
+    }
+
+    fn code_entry(&self, slot: u16) -> user_codes::Entry {
+        let (status, code) = match self.codes.get(&slot) {
+            Some((s, c)) => (*s, c.clone()),
+            None if slot == 0 || slot > self.code_slots => (0xfe, vec![]),
+            None => (0, vec![]),
+        };
+        user_codes::Entry {
+            user_id: slot,
+            status,
+            code: Secret::from(code),
+        }
+    }
+
+    /// Door Lock and User Code commands. `None` leaves the command to the
+    /// node's other command classes.
+    fn lock_command(&mut self, cmd: &Command, sec: Sec) -> Option<Vec<Vec<u8>>> {
+        let reply: Command = match cmd {
+            Command::DoorLock(door_lock::Command::OperationSet(s)) => {
+                let event = if s.mode == door_lock_mode::SECURED {
+                    access::RF_LOCK
+                } else {
+                    access::RF_UNLOCK
+                };
+                let (moved, out) = self.move_bolt(s.mode, event, vec![]);
+                if !moved {
+                    self.supervision_status = 0x02;
+                }
+                return Some(out);
+            }
+            Command::DoorLock(door_lock::Command::OperationGet(_)) => self.lock_report(),
+            Command::DoorLock(door_lock::Command::ConfigurationSet(_)) => return Some(vec![]),
+            Command::DoorLock(door_lock::Command::ConfigurationGet(_)) => {
+                let v4 = self.spec.version_of(0x62) >= 4;
+                door_lock::ConfigurationReport {
+                    operation_type: 1,
+                    outside_handles: 0,
+                    inside_handles: 0,
+                    timeout_minutes: 0xfe,
+                    timeout_seconds: 0xfe,
+                    auto_relock_time: v4.then_some(0),
+                    hold_and_release_time: v4.then_some(0),
+                    block_to_block: v4.then_some(false),
+                    twist_assist: v4.then_some(false),
+                }
+                .into()
+            }
+            Command::DoorLock(door_lock::Command::CapabilitiesGet(_)) => {
+                door_lock::CapabilitiesReport {
+                    operation_types: vec![1],
+                    modes: vec![door_lock_mode::UNSECURED, door_lock_mode::SECURED],
+                    outside_handles: 0,
+                    inside_handles: 0,
+                    // The bolt only.
+                    door_components: 0b010,
+                    auto_relock: false,
+                    hold_and_release: false,
+                    twist_assist: false,
+                    block_to_block: false,
+                }
+                .into()
+            }
+            Command::UserCode(user_code::Command::Set(s)) => {
+                let (ok, reports) =
+                    self.write_code(u16::from(s.user_id), s.status, s.code.expose());
+                if !ok {
+                    self.supervision_status = 0x02;
+                }
+                return Some(self.report_to_lifeline(reports));
+            }
+            Command::UserCode(user_code::Command::ExtendedSet(s)) => {
+                let (entries, _) = user_codes::decode_entries(s.count, s.entries.expose())?;
+                let mut reports = vec![];
+                for e in entries {
+                    let (ok, r) = self.write_code(e.user_id, e.status, e.code.expose());
+                    if !ok {
+                        self.supervision_status = 0x02;
+                    }
+                    reports.extend(r);
+                }
+                return Some(self.report_to_lifeline(reports));
+            }
+            Command::UserCode(user_code::Command::Get(g)) => {
+                let e = self.code_entry(u16::from(g.user_id));
+                user_code::Report {
+                    user_id: g.user_id,
+                    status: e.status,
+                    code: if e.code.is_empty() {
+                        Secret::from(vec![0u8; 4])
+                    } else {
+                        e.code
+                    },
+                }
+                .into()
+            }
+            Command::UserCode(user_code::Command::ExtendedGet(g)) => {
+                let next = self
+                    .codes
+                    .range(g.user_id.saturating_add(1)..)
+                    .next()
+                    .map(|(s, _)| *s)
+                    .unwrap_or(0);
+                let (count, entries) =
+                    user_codes::encode_report(&[self.code_entry(g.user_id)], next);
+                user_code::ExtendedReport { count, entries }.into()
+            }
+            Command::UserCode(user_code::Command::UsersNumberGet(_)) => {
+                user_code::UsersNumberReport {
+                    supported_users: self.code_slots.min(255) as u8,
+                    extended_supported_users: (self.spec.version_of(0x63) >= 2)
+                        .then_some(self.code_slots),
+                }
+                .into()
+            }
+            Command::UserCode(user_code::Command::CapabilitiesGet(_)) => {
+                user_code::CapabilitiesReport {
+                    admin_code: false,
+                    admin_code_deactivation: false,
+                    statuses: vec![0, 1, 2],
+                    checksum: false,
+                    multiple_report: false,
+                    multiple_set: true,
+                    keypad_modes: vec![0],
+                    keys: (u16::from(b'0')..=u16::from(b'9')).collect(),
+                }
+                .into()
+            }
+            Command::UserCode(user_code::Command::KeypadModeGet(_)) => {
+                user_code::KeypadModeReport { mode: 0 }.into()
+            }
+            _ => return None,
+        };
+        Some(self.send(reply.encode(), sec))
+    }
+
+    /// Someone turns the thumbturn, or the key.
+    pub fn turn(&mut self, locked: bool) -> Vec<Vec<u8>> {
+        let (mode, event) = if locked {
+            (door_lock_mode::SECURED, access::MANUAL_LOCK)
+        } else {
+            (door_lock_mode::UNSECURED, access::MANUAL_UNLOCK)
+        };
+        self.move_bolt(mode, event, vec![]).1
+    }
+
+    /// The lock locks itself after its timeout.
+    pub fn auto_lock(&mut self) -> Vec<Vec<u8>> {
+        self.move_bolt(door_lock_mode::SECURED, access::AUTO_LOCK, vec![])
+            .1
+    }
+
+    /// Someone presses the keypad's lock button.
+    pub fn keypad_lock(&mut self) -> Vec<Vec<u8>> {
+        self.move_bolt(door_lock_mode::SECURED, access::KEYPAD_LOCK, vec![])
+            .1
+    }
+
+    /// Someone types a code on the keypad. A code in an occupied slot
+    /// unlocks the door, and the lock reports the slot inside a whole User
+    /// Code Report, as the specification asks (so the frame holds the
+    /// code). Wrong codes in a row disable the keypad. Returns the slot
+    /// that matched.
+    pub fn keypad(&mut self, code: &[u8]) -> (Option<u16>, Vec<Vec<u8>>) {
+        if self.keypad_disabled {
+            return (None, vec![]);
+        }
+        let slot = self
+            .codes
+            .iter()
+            .find(|(_, (status, c))| *status == 1 && c == code)
+            .map(|(s, _)| *s);
+        let Some(slot) = slot else {
+            self.wrong_codes += 1;
+            if self.wrong_codes < WRONG_CODE_LIMIT {
+                return (None, vec![]);
+            }
+            self.keypad_disabled = true;
+            let r = vec![Self::access_report(access::KEYPAD_DISABLED, vec![])];
+            return (None, self.report_to_lifeline(r));
+        };
+        self.wrong_codes = 0;
+        let param: Command = user_code::Report {
+            user_id: slot.min(255) as u8,
+            status: 1,
+            code: Secret::from(code),
+        }
+        .into();
+        let out = self
+            .move_bolt(
+                door_lock_mode::UNSECURED,
+                access::KEYPAD_UNLOCK,
+                param.encode(),
+            )
+            .1;
+        (Some(slot), out)
+    }
+
+    /// The keypad works again after its lockout.
+    pub fn enable_keypad(&mut self) -> Vec<Vec<u8>> {
+        self.keypad_disabled = false;
+        self.wrong_codes = 0;
+        // Idle: the keypad state variable is cleared.
+        let r = vec![Self::access_report(0x00, vec![access::KEYPAD_DISABLED])];
+        self.report_to_lifeline(r)
+    }
+
+    /// The battery reaches `level` percent and the node reports it.
+    pub fn set_battery(&mut self, level: u8) -> Vec<Vec<u8>> {
+        self.battery = level;
+        let r = vec![self.battery_report()];
+        self.report_to_lifeline(r)
+    }
+
+    /// Someone takes the cover off: a Home Security tamper notification.
+    pub fn tamper(&mut self) -> Vec<Vec<u8>> {
+        let r: Command = notification::Report {
+            v1_alarm_type: 0,
+            v1_alarm_level: 0,
+            zensor_net_source: Some(0),
+            status: Some(0xff),
+            notification_type: Some(7),
+            event: Some(3),
+            sequence: Some(false),
+            params: vec![],
+            sequence_number: None,
+        }
+        .into();
+        self.report_to_lifeline(vec![r])
     }
 
     fn firmware_fragment(&mut self, frame: &[u8], sec: Sec) -> Vec<Vec<u8>> {

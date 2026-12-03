@@ -19,6 +19,10 @@ include = ["src/**", "defs/**", "build.rs", "tests/**", "Cargo.toml", "README.md
 crc = "3"
 thiserror.workspace = true
 
+[dev-dependencies]
+serde_json.workspace = true
+hex.workspace = true
+
 [build-dependencies]
 serde = { version = "1", features = ["derive"] }
 toml = { version = "0.8", default-features = false, features = ["parse"] }

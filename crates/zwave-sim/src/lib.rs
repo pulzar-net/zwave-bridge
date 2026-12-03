@@ -73,6 +73,8 @@ enum Mode {
 }
 
 type Inspector = Box<dyn FnOnce(Option<&SimNode>) + Send>;
+/// Something done to a node by hand, and the frames it sends because of it.
+type Action = Box<dyn FnOnce(&mut SimNode) -> Vec<Vec<u8>> + Send>;
 
 enum Cmd {
     Press(String, oneshot::Sender<Option<u16>>),
@@ -83,6 +85,7 @@ enum Cmd {
     Inspect(String, Inspector),
     Nvm(oneshot::Sender<Vec<u8>>),
     PowerOff(String, oneshot::Sender<bool>),
+    Act(String, Action, oneshot::Sender<bool>),
     Attach(Box<dyn PortBox>),
 }
 
@@ -323,6 +326,25 @@ impl Simulator {
                 let _ = reply.send(found);
                 vec![]
             }
+            Cmd::Act(name, act, reply) => {
+                let Some(n) = self.by_name(&name) else {
+                    let _ = reply.send(false);
+                    return vec![];
+                };
+                let Some(id) = n.id else {
+                    let _ = reply.send(false);
+                    return vec![];
+                };
+                let frames = act(n);
+                // A node without power does things to itself but sends nothing.
+                let powered = n.powered;
+                let _ = reply.send(true);
+                if powered {
+                    self.app_frames(id, frames)
+                } else {
+                    vec![]
+                }
+            }
             Cmd::Nvm(reply) => {
                 let _ = reply.send(self.nvm.clone());
                 vec![]
@@ -424,6 +446,9 @@ impl Simulator {
                     F::GET_ROUTING_INFO,
                     F::EXTENDED_NVM_OPERATIONS,
                     F::GET_LONG_RANGE_NODES,
+                    F::SOFT_RESET,
+                    F::ASSIGN_SUC_RETURN_ROUTE,
+                    DELETE_SUC_RETURN_ROUTE,
                 ]);
                 let c = SerialApiCapabilities {
                     firmware_major: 7,
@@ -470,7 +495,40 @@ impl Simulator {
             F::GET_CONTROLLER_CAPABILITIES => {
                 vec![Self::response(F::GET_CONTROLLER_CAPABILITIES, vec![0x1c])]
             }
+            // The firmware restarts and says so; the network is untouched.
+            F::SOFT_RESET => vec![DataFrame::request(
+                F::SERIAL_API_STARTED,
+                vec![
+                    0x07, 0x00, 0x01, 0x01, 0x00, 0x08, 0x5e, 0x98, 0x9f, 0x55, 0x6c, 0x56, 0x8f,
+                    0x74, 0x00,
+                ],
+            )],
+            // Return routes to the SUC: there is no mesh to route in, so
+            // both succeed at once.
+            f @ (F::ASSIGN_SUC_RETURN_ROUTE | DELETE_SUC_RETURN_ROUTE) => {
+                let cb = p.get(self.nid).copied().unwrap_or(0);
+                vec![
+                    Self::response(f, vec![0x01]),
+                    DataFrame::request(f, vec![cb, 0x00]),
+                ]
+            }
             F::SERIAL_API_SETUP => match p.first() {
+                // Which of these sub-commands exist: the flags byte, then a
+                // bitmask where bit n-1 is sub-command n.
+                Some(&0x01) => {
+                    let mut subs = vec![0x01u8, 0x02, 0x20, 0x40];
+                    if self.cfg.long_range {
+                        subs.push(0x80);
+                    }
+                    let mut mask = [0u8; 16];
+                    for s in &subs {
+                        let i = usize::from(s - 1);
+                        mask[i / 8] |= 1 << (i % 8);
+                    }
+                    let mut v = vec![0x01, subs.iter().fold(0, |a, s| a | s)];
+                    v.extend(mask);
+                    vec![Self::response(F::SERIAL_API_SETUP, v)]
+                }
                 Some(&0x02) => vec![Self::response(F::SERIAL_API_SETUP, vec![0x02, 0x01])],
                 Some(&0x20) => vec![Self::response(F::SERIAL_API_SETUP, vec![0x20, self.region])],
                 Some(&0x40) => {
@@ -790,6 +848,9 @@ impl Simulator {
     }
 }
 
+/// Deletes a node's return routes to the SUC.
+const DELETE_SUC_RETURN_ROUTE: F = F(0x55);
+
 impl SimHandle {
     async fn ask<T>(&self, make: impl FnOnce(oneshot::Sender<T>) -> Cmd) -> Option<T> {
         let (tx, rx) = oneshot::channel();
@@ -865,6 +926,62 @@ impl SimHandle {
         self.ask(|tx| Cmd::PowerOff(name.into(), tx))
             .await
             .unwrap_or(false)
+    }
+
+    /// Does something to an included node by hand; what the node sends
+    /// because of it goes to the controller. False for an unknown node or
+    /// one that is not included.
+    pub async fn act(
+        &self,
+        name: &str,
+        f: impl FnOnce(&mut SimNode) -> Vec<Vec<u8>> + Send + 'static,
+    ) -> bool {
+        self.ask(|tx| Cmd::Act(name.into(), Box::new(f), tx))
+            .await
+            .unwrap_or(false)
+    }
+
+    /// Lock: someone turns the thumbturn to locked or unlocked.
+    pub async fn turn(&self, name: &str, locked: bool) -> bool {
+        self.act(name, move |n| n.turn(locked)).await
+    }
+
+    /// Lock: someone types a code on the keypad. Returns the slot whose
+    /// code it was, if it opened the door.
+    pub async fn keypad(&self, name: &str, code: &str) -> Option<u16> {
+        let (tx, rx) = oneshot::channel();
+        let code = code.as_bytes().to_vec();
+        self.act(name, move |n| {
+            let (slot, frames) = n.keypad(&code);
+            let _ = tx.send(slot);
+            frames
+        })
+        .await;
+        rx.await.ok().flatten()
+    }
+
+    /// Lock: blocks or frees the bolt. A blocked bolt jams on the next
+    /// attempt to move it.
+    pub async fn jam(&self, name: &str, jammed: bool) -> bool {
+        self.act(name, move |n| {
+            n.jammed = jammed;
+            vec![]
+        })
+        .await
+    }
+
+    /// The node's battery reaches `level` percent (`0xFF` for "low").
+    pub async fn set_battery(&self, name: &str, level: u8) -> bool {
+        self.act(name, move |n| n.set_battery(level)).await
+    }
+
+    /// Puts the batteries back: the node answers again.
+    pub async fn restore_power(&self, name: &str) -> bool {
+        self.act(name, |n| {
+            n.powered = true;
+            vec![]
+        })
+        .await
     }
 
     /// The simulated NVM image.

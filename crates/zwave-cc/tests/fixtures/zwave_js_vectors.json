@@ -1,0 +1,5847 @@
+{
+	"generator": {
+		"zwave-js": "15.32.4",
+		"@zwave-js/cc": "15.32.4",
+		"@zwave-js/core": "15.32.4",
+		"node": "v22.23.1"
+	},
+	"notes": [
+		"hex = full CC frame [ccId, ccCommand, ...payload]",
+		"origin=serialize: built + serialized by zwave-js, then parsed back; origin=raw: hand-written bytes, only parsed by zwave-js",
+		"input = constructor options; fields = zwave-js's parsed property values (its own camelCase names)",
+		"invalid=true: zwave-js rejects the frame (CommandClass.parse returned InvalidCC)",
+		"version = CC version of the simulated node (the context's getSupportedCCVersion); zwave-js's serialize()/from() for these CCs do not branch on it, the frame form follows from which fields are present",
+		"Duration fields are {value, unit} or the string 'unknown' / 'default'; handle arrays are [handle1..handle4]",
+		"notification.report: eventParameters = raw hex; eventParametersParsed = zwave-js NotificationCCReport.parseEventParameters() result"
+	],
+	"skipped": [
+		{
+			"name": "door_lock.operation_set/unknown",
+			"reason": "Unknown is not a valid door lock target state! (ZW0322)"
+		},
+		{
+			"name": "user_code.set/v1_code_too_short",
+			"reason": "UserCodeCCSet: The user code must have a length of 4 to 10 characters (ZW0322)"
+		},
+		{
+			"name": "user_code.set/v1_code_too_long",
+			"reason": "UserCodeCCSet: The user code must have a length of 4 to 10 characters (ZW0322)"
+		},
+		{
+			"name": "user_code.set/v1_user_0_occupied",
+			"reason": "UserCodeCCSet: User ID 0 may only be used to clear all user codes (ZW0322)"
+		}
+	],
+	"vectors": [
+		{
+			"name": "door_lock.operation_set/unsecured",
+			"cc": 98,
+			"command": 1,
+			"origin": "serialize",
+			"hex": "620100",
+			"class": "DoorLockCCOperationSet",
+			"input": {
+				"mode": 0
+			},
+			"fields": {
+				"mode": 0
+			}
+		},
+		{
+			"name": "door_lock.operation_set/unsecured_with_timeout",
+			"cc": 98,
+			"command": 1,
+			"origin": "serialize",
+			"hex": "620101",
+			"class": "DoorLockCCOperationSet",
+			"input": {
+				"mode": 1
+			},
+			"fields": {
+				"mode": 1
+			}
+		},
+		{
+			"name": "door_lock.operation_set/inside_unsecured",
+			"cc": 98,
+			"command": 1,
+			"origin": "serialize",
+			"hex": "620110",
+			"class": "DoorLockCCOperationSet",
+			"input": {
+				"mode": 16
+			},
+			"fields": {
+				"mode": 16
+			}
+		},
+		{
+			"name": "door_lock.operation_set/inside_unsecured_with_timeout",
+			"cc": 98,
+			"command": 1,
+			"origin": "serialize",
+			"hex": "620111",
+			"class": "DoorLockCCOperationSet",
+			"input": {
+				"mode": 17
+			},
+			"fields": {
+				"mode": 17
+			}
+		},
+		{
+			"name": "door_lock.operation_set/outside_unsecured",
+			"cc": 98,
+			"command": 1,
+			"origin": "serialize",
+			"hex": "620120",
+			"class": "DoorLockCCOperationSet",
+			"input": {
+				"mode": 32
+			},
+			"fields": {
+				"mode": 32
+			}
+		},
+		{
+			"name": "door_lock.operation_set/outside_unsecured_with_timeout",
+			"cc": 98,
+			"command": 1,
+			"origin": "serialize",
+			"hex": "620121",
+			"class": "DoorLockCCOperationSet",
+			"input": {
+				"mode": 33
+			},
+			"fields": {
+				"mode": 33
+			}
+		},
+		{
+			"name": "door_lock.operation_set/secured",
+			"cc": 98,
+			"command": 1,
+			"origin": "serialize",
+			"hex": "6201ff",
+			"class": "DoorLockCCOperationSet",
+			"input": {
+				"mode": 255
+			},
+			"fields": {
+				"mode": 255
+			}
+		},
+		{
+			"name": "door_lock.operation_get/basic",
+			"cc": 98,
+			"command": 2,
+			"origin": "serialize",
+			"hex": "6202",
+			"class": "DoorLockCCOperationGet",
+			"input": {},
+			"fields": {}
+		},
+		{
+			"name": "door_lock.operation_report/v1_secured_all_closed",
+			"cc": 98,
+			"command": 3,
+			"version": 1,
+			"origin": "serialize",
+			"hex": "6203ff0f05fefe",
+			"class": "DoorLockCCOperationReport",
+			"input": {
+				"currentMode": 255,
+				"outsideHandlesCanOpenDoor": [
+					false,
+					false,
+					false,
+					false
+				],
+				"insideHandlesCanOpenDoor": [
+					true,
+					true,
+					true,
+					true
+				],
+				"doorStatus": "closed",
+				"boltStatus": "locked",
+				"latchStatus": "closed"
+			},
+			"fields": {
+				"currentMode": 255,
+				"outsideHandlesCanOpenDoor": [
+					false,
+					false,
+					false,
+					false
+				],
+				"insideHandlesCanOpenDoor": [
+					true,
+					true,
+					true,
+					true
+				],
+				"latchStatus": "closed",
+				"boltStatus": "locked",
+				"doorStatus": "closed"
+			}
+		},
+		{
+			"name": "door_lock.operation_report/v1_unsecured_door_open",
+			"cc": 98,
+			"command": 3,
+			"version": 1,
+			"origin": "serialize",
+			"hex": "620300ff02fefe",
+			"class": "DoorLockCCOperationReport",
+			"input": {
+				"currentMode": 0,
+				"outsideHandlesCanOpenDoor": [
+					true,
+					true,
+					true,
+					true
+				],
+				"insideHandlesCanOpenDoor": [
+					true,
+					true,
+					true,
+					true
+				],
+				"doorStatus": "open",
+				"boltStatus": "unlocked",
+				"latchStatus": "open"
+			},
+			"fields": {
+				"currentMode": 0,
+				"outsideHandlesCanOpenDoor": [
+					true,
+					true,
+					true,
+					true
+				],
+				"insideHandlesCanOpenDoor": [
+					true,
+					true,
+					true,
+					true
+				],
+				"latchStatus": "open",
+				"boltStatus": "unlocked",
+				"doorStatus": "open"
+			}
+		},
+		{
+			"name": "door_lock.operation_report/v1_no_condition_fields",
+			"cc": 98,
+			"command": 3,
+			"version": 1,
+			"origin": "serialize",
+			"hex": "6203ff0000fefe",
+			"class": "DoorLockCCOperationReport",
+			"input": {
+				"currentMode": 255,
+				"outsideHandlesCanOpenDoor": [
+					false,
+					false,
+					false,
+					false
+				],
+				"insideHandlesCanOpenDoor": [
+					false,
+					false,
+					false,
+					false
+				]
+			},
+			"fields": {
+				"currentMode": 255,
+				"outsideHandlesCanOpenDoor": [
+					false,
+					false,
+					false,
+					false
+				],
+				"insideHandlesCanOpenDoor": [
+					false,
+					false,
+					false,
+					false
+				],
+				"latchStatus": "open",
+				"boltStatus": "locked",
+				"doorStatus": "open"
+			}
+		},
+		{
+			"name": "door_lock.operation_report/v2_timeout_90s",
+			"cc": 98,
+			"command": 3,
+			"version": 2,
+			"origin": "serialize",
+			"hex": "6203011307011e",
+			"class": "DoorLockCCOperationReport",
+			"input": {
+				"currentMode": 1,
+				"outsideHandlesCanOpenDoor": [
+					true,
+					false,
+					false,
+					false
+				],
+				"insideHandlesCanOpenDoor": [
+					true,
+					true,
+					false,
+					false
+				],
+				"doorStatus": "closed",
+				"boltStatus": "unlocked",
+				"latchStatus": "closed",
+				"lockTimeout": 90
+			},
+			"fields": {
+				"currentMode": 1,
+				"outsideHandlesCanOpenDoor": [
+					true,
+					false,
+					false,
+					false
+				],
+				"insideHandlesCanOpenDoor": [
+					true,
+					true,
+					false,
+					false
+				],
+				"latchStatus": "closed",
+				"boltStatus": "unlocked",
+				"doorStatus": "closed",
+				"lockTimeout": 90
+			}
+		},
+		{
+			"name": "door_lock.operation_report/v2_timeout_max_15239s",
+			"cc": 98,
+			"command": 3,
+			"version": 2,
+			"origin": "serialize",
+			"hex": "620311a501fd3b",
+			"class": "DoorLockCCOperationReport",
+			"input": {
+				"currentMode": 17,
+				"outsideHandlesCanOpenDoor": [
+					false,
+					true,
+					false,
+					true
+				],
+				"insideHandlesCanOpenDoor": [
+					true,
+					false,
+					true,
+					false
+				],
+				"doorStatus": "closed",
+				"boltStatus": "locked",
+				"latchStatus": "open",
+				"lockTimeout": 15239
+			},
+			"fields": {
+				"currentMode": 17,
+				"outsideHandlesCanOpenDoor": [
+					false,
+					true,
+					false,
+					true
+				],
+				"insideHandlesCanOpenDoor": [
+					true,
+					false,
+					true,
+					false
+				],
+				"latchStatus": "open",
+				"boltStatus": "locked",
+				"doorStatus": "closed",
+				"lockTimeout": 15239
+			}
+		},
+		{
+			"name": "door_lock.operation_report/v2_handle_bits_each",
+			"cc": 98,
+			"command": 3,
+			"version": 2,
+			"origin": "serialize",
+			"hex": "6203208404fefe",
+			"class": "DoorLockCCOperationReport",
+			"input": {
+				"currentMode": 32,
+				"outsideHandlesCanOpenDoor": [
+					false,
+					false,
+					false,
+					true
+				],
+				"insideHandlesCanOpenDoor": [
+					false,
+					false,
+					true,
+					false
+				],
+				"doorStatus": "open",
+				"boltStatus": "locked",
+				"latchStatus": "closed"
+			},
+			"fields": {
+				"currentMode": 32,
+				"outsideHandlesCanOpenDoor": [
+					false,
+					false,
+					false,
+					true
+				],
+				"insideHandlesCanOpenDoor": [
+					false,
+					false,
+					true,
+					false
+				],
+				"latchStatus": "closed",
+				"boltStatus": "locked",
+				"doorStatus": "open"
+			}
+		},
+		{
+			"name": "door_lock.operation_report/v3_secured_done",
+			"cc": 98,
+			"command": 3,
+			"version": 3,
+			"origin": "serialize",
+			"hex": "6203ff0f05fefeff00",
+			"class": "DoorLockCCOperationReport",
+			"input": {
+				"currentMode": 255,
+				"outsideHandlesCanOpenDoor": [
+					false,
+					false,
+					false,
+					false
+				],
+				"insideHandlesCanOpenDoor": [
+					true,
+					true,
+					true,
+					true
+				],
+				"doorStatus": "closed",
+				"boltStatus": "locked",
+				"latchStatus": "closed",
+				"targetMode": 255,
+				"duration": {
+					"value": 0,
+					"unit": "seconds"
+				}
+			},
+			"fields": {
+				"currentMode": 255,
+				"targetMode": 255,
+				"duration": {
+					"value": 0,
+					"unit": "seconds"
+				},
+				"outsideHandlesCanOpenDoor": [
+					false,
+					false,
+					false,
+					false
+				],
+				"insideHandlesCanOpenDoor": [
+					true,
+					true,
+					true,
+					true
+				],
+				"latchStatus": "closed",
+				"boltStatus": "locked",
+				"doorStatus": "closed"
+			}
+		},
+		{
+			"name": "door_lock.operation_report/v3_locking_in_progress_5s",
+			"cc": 98,
+			"command": 3,
+			"version": 3,
+			"origin": "serialize",
+			"hex": "620300ff07fefeff05",
+			"class": "DoorLockCCOperationReport",
+			"input": {
+				"currentMode": 0,
+				"outsideHandlesCanOpenDoor": [
+					true,
+					true,
+					true,
+					true
+				],
+				"insideHandlesCanOpenDoor": [
+					true,
+					true,
+					true,
+					true
+				],
+				"doorStatus": "closed",
+				"boltStatus": "unlocked",
+				"latchStatus": "closed",
+				"targetMode": 255,
+				"duration": {
+					"value": 5,
+					"unit": "seconds"
+				}
+			},
+			"fields": {
+				"currentMode": 0,
+				"targetMode": 255,
+				"duration": {
+					"value": 5,
+					"unit": "seconds"
+				},
+				"outsideHandlesCanOpenDoor": [
+					true,
+					true,
+					true,
+					true
+				],
+				"insideHandlesCanOpenDoor": [
+					true,
+					true,
+					true,
+					true
+				],
+				"latchStatus": "closed",
+				"boltStatus": "unlocked",
+				"doorStatus": "closed"
+			}
+		},
+		{
+			"name": "door_lock.operation_report/v3_duration_minutes",
+			"cc": 98,
+			"command": 3,
+			"version": 3,
+			"origin": "serialize",
+			"hex": "6203ff0005fefe0081",
+			"class": "DoorLockCCOperationReport",
+			"input": {
+				"currentMode": 255,
+				"outsideHandlesCanOpenDoor": [
+					false,
+					false,
+					false,
+					false
+				],
+				"insideHandlesCanOpenDoor": [
+					false,
+					false,
+					false,
+					false
+				],
+				"doorStatus": "closed",
+				"boltStatus": "locked",
+				"latchStatus": "closed",
+				"targetMode": 0,
+				"duration": {
+					"value": 2,
+					"unit": "minutes"
+				}
+			},
+			"fields": {
+				"currentMode": 255,
+				"targetMode": 0,
+				"duration": {
+					"value": 2,
+					"unit": "minutes"
+				},
+				"outsideHandlesCanOpenDoor": [
+					false,
+					false,
+					false,
+					false
+				],
+				"insideHandlesCanOpenDoor": [
+					false,
+					false,
+					false,
+					false
+				],
+				"latchStatus": "closed",
+				"boltStatus": "locked",
+				"doorStatus": "closed"
+			}
+		},
+		{
+			"name": "door_lock.operation_report/v3_duration_unknown",
+			"cc": 98,
+			"command": 3,
+			"version": 3,
+			"origin": "serialize",
+			"hex": "6203fe0002fefefffe",
+			"class": "DoorLockCCOperationReport",
+			"input": {
+				"currentMode": 254,
+				"outsideHandlesCanOpenDoor": [
+					false,
+					false,
+					false,
+					false
+				],
+				"insideHandlesCanOpenDoor": [
+					false,
+					false,
+					false,
+					false
+				],
+				"doorStatus": "open",
+				"boltStatus": "unlocked",
+				"latchStatus": "open",
+				"targetMode": 255,
+				"duration": "unknown"
+			},
+			"fields": {
+				"currentMode": 254,
+				"targetMode": 255,
+				"duration": "unknown",
+				"outsideHandlesCanOpenDoor": [
+					false,
+					false,
+					false,
+					false
+				],
+				"insideHandlesCanOpenDoor": [
+					false,
+					false,
+					false,
+					false
+				],
+				"latchStatus": "open",
+				"boltStatus": "unlocked",
+				"doorStatus": "open"
+			}
+		},
+		{
+			"name": "door_lock.operation_report/v3_target_without_duration",
+			"cc": 98,
+			"command": 3,
+			"version": 3,
+			"origin": "serialize",
+			"hex": "6203ff0000fefeff00",
+			"class": "DoorLockCCOperationReport",
+			"input": {
+				"currentMode": 255,
+				"outsideHandlesCanOpenDoor": [
+					false,
+					false,
+					false,
+					false
+				],
+				"insideHandlesCanOpenDoor": [
+					false,
+					false,
+					false,
+					false
+				],
+				"targetMode": 255
+			},
+			"fields": {
+				"currentMode": 255,
+				"targetMode": 255,
+				"duration": {
+					"value": 0,
+					"unit": "seconds"
+				},
+				"outsideHandlesCanOpenDoor": [
+					false,
+					false,
+					false,
+					false
+				],
+				"insideHandlesCanOpenDoor": [
+					false,
+					false,
+					false,
+					false
+				],
+				"latchStatus": "open",
+				"boltStatus": "locked",
+				"doorStatus": "open"
+			}
+		},
+		{
+			"name": "door_lock.operation_report/v4_timeout_and_target",
+			"cc": 98,
+			"command": 3,
+			"version": 4,
+			"origin": "serialize",
+			"hex": "620301ff07001e0100",
+			"class": "DoorLockCCOperationReport",
+			"input": {
+				"currentMode": 1,
+				"outsideHandlesCanOpenDoor": [
+					true,
+					true,
+					true,
+					true
+				],
+				"insideHandlesCanOpenDoor": [
+					true,
+					true,
+					true,
+					true
+				],
+				"doorStatus": "closed",
+				"boltStatus": "unlocked",
+				"latchStatus": "closed",
+				"lockTimeout": 30,
+				"targetMode": 1,
+				"duration": {
+					"value": 0,
+					"unit": "seconds"
+				}
+			},
+			"fields": {
+				"currentMode": 1,
+				"targetMode": 1,
+				"duration": {
+					"value": 0,
+					"unit": "seconds"
+				},
+				"outsideHandlesCanOpenDoor": [
+					true,
+					true,
+					true,
+					true
+				],
+				"insideHandlesCanOpenDoor": [
+					true,
+					true,
+					true,
+					true
+				],
+				"latchStatus": "closed",
+				"boltStatus": "unlocked",
+				"doorStatus": "closed",
+				"lockTimeout": 30
+			}
+		},
+		{
+			"name": "door_lock.operation_report/raw_v1_timeout_bytes_00",
+			"cc": 98,
+			"command": 3,
+			"version": 1,
+			"origin": "raw",
+			"hex": "6203ff00000000",
+			"class": "DoorLockCCOperationReport",
+			"fields": {
+				"currentMode": 255,
+				"outsideHandlesCanOpenDoor": [
+					false,
+					false,
+					false,
+					false
+				],
+				"insideHandlesCanOpenDoor": [
+					false,
+					false,
+					false,
+					false
+				],
+				"latchStatus": "open",
+				"boltStatus": "locked",
+				"doorStatus": "open",
+				"lockTimeout": 0
+			}
+		},
+		{
+			"name": "door_lock.operation_report/raw_v1_timeout_invalid_seconds",
+			"cc": 98,
+			"command": 3,
+			"version": 1,
+			"origin": "raw",
+			"hex": "620300f007013c",
+			"class": "DoorLockCCOperationReport",
+			"fields": {
+				"currentMode": 0,
+				"outsideHandlesCanOpenDoor": [
+					true,
+					true,
+					true,
+					true
+				],
+				"insideHandlesCanOpenDoor": [
+					false,
+					false,
+					false,
+					false
+				],
+				"latchStatus": "closed",
+				"boltStatus": "unlocked",
+				"doorStatus": "closed"
+			}
+		},
+		{
+			"name": "door_lock.operation_report/raw_v3_duration_reserved_ff",
+			"cc": 98,
+			"command": 3,
+			"version": 3,
+			"origin": "raw",
+			"hex": "6203ff1002fefeffff",
+			"class": "DoorLockCCOperationReport",
+			"fields": {
+				"currentMode": 255,
+				"targetMode": 255,
+				"outsideHandlesCanOpenDoor": [
+					true,
+					false,
+					false,
+					false
+				],
+				"insideHandlesCanOpenDoor": [
+					false,
+					false,
+					false,
+					false
+				],
+				"latchStatus": "open",
+				"boltStatus": "unlocked",
+				"doorStatus": "open"
+			}
+		},
+		{
+			"name": "door_lock.operation_report/raw_v3_six_bytes_target_dropped",
+			"cc": 98,
+			"command": 3,
+			"version": 3,
+			"origin": "raw",
+			"hex": "6203ff1002fefe00",
+			"class": "DoorLockCCOperationReport",
+			"fields": {
+				"currentMode": 255,
+				"outsideHandlesCanOpenDoor": [
+					true,
+					false,
+					false,
+					false
+				],
+				"insideHandlesCanOpenDoor": [
+					false,
+					false,
+					false,
+					false
+				],
+				"latchStatus": "open",
+				"boltStatus": "unlocked",
+				"doorStatus": "open"
+			}
+		},
+		{
+			"name": "door_lock.operation_report/raw_trailing_bytes",
+			"cc": 98,
+			"command": 3,
+			"version": 4,
+			"origin": "raw",
+			"hex": "6203ff0000fefeff00aabb",
+			"class": "DoorLockCCOperationReport",
+			"fields": {
+				"currentMode": 255,
+				"targetMode": 255,
+				"duration": {
+					"value": 0,
+					"unit": "seconds"
+				},
+				"outsideHandlesCanOpenDoor": [
+					false,
+					false,
+					false,
+					false
+				],
+				"insideHandlesCanOpenDoor": [
+					false,
+					false,
+					false,
+					false
+				],
+				"latchStatus": "open",
+				"boltStatus": "locked",
+				"doorStatus": "open"
+			}
+		},
+		{
+			"name": "door_lock.operation_report/raw_too_short",
+			"cc": 98,
+			"command": 3,
+			"version": 1,
+			"origin": "raw",
+			"hex": "6203ff0000fe",
+			"invalid": true,
+			"reason": "",
+			"fields": null
+		},
+		{
+			"name": "door_lock.configuration_set/constant",
+			"cc": 98,
+			"command": 4,
+			"version": 1,
+			"origin": "serialize",
+			"hex": "620401fffefe0000000000",
+			"class": "DoorLockCCConfigurationSet",
+			"input": {
+				"operationType": 1,
+				"outsideHandlesCanOpenDoorConfiguration": [
+					true,
+					true,
+					true,
+					true
+				],
+				"insideHandlesCanOpenDoorConfiguration": [
+					true,
+					true,
+					true,
+					true
+				]
+			},
+			"fields": {
+				"operationType": 1,
+				"outsideHandlesCanOpenDoorConfiguration": [
+					true,
+					true,
+					true,
+					true
+				],
+				"insideHandlesCanOpenDoorConfiguration": [
+					true,
+					true,
+					true,
+					true
+				],
+				"autoRelockTime": 0,
+				"holdAndReleaseTime": 0,
+				"twistAssist": false,
+				"blockToBlock": false
+			}
+		},
+		{
+			"name": "door_lock.configuration_set/timed_90s",
+			"cc": 98,
+			"command": 4,
+			"version": 1,
+			"origin": "serialize",
+			"hex": "62040213011e0000000000",
+			"class": "DoorLockCCConfigurationSet",
+			"input": {
+				"operationType": 2,
+				"lockTimeoutConfiguration": 90,
+				"outsideHandlesCanOpenDoorConfiguration": [
+					true,
+					false,
+					false,
+					false
+				],
+				"insideHandlesCanOpenDoorConfiguration": [
+					true,
+					true,
+					false,
+					false
+				]
+			},
+			"fields": {
+				"operationType": 2,
+				"outsideHandlesCanOpenDoorConfiguration": [
+					true,
+					false,
+					false,
+					false
+				],
+				"insideHandlesCanOpenDoorConfiguration": [
+					true,
+					true,
+					false,
+					false
+				],
+				"lockTimeoutConfiguration": 90,
+				"autoRelockTime": 0,
+				"holdAndReleaseTime": 0,
+				"twistAssist": false,
+				"blockToBlock": false
+			}
+		},
+		{
+			"name": "door_lock.configuration_set/timed_max",
+			"cc": 98,
+			"command": 4,
+			"version": 2,
+			"origin": "serialize",
+			"hex": "62040200fd3b0000000000",
+			"class": "DoorLockCCConfigurationSet",
+			"input": {
+				"operationType": 2,
+				"lockTimeoutConfiguration": 15239,
+				"outsideHandlesCanOpenDoorConfiguration": [
+					false,
+					false,
+					false,
+					false
+				],
+				"insideHandlesCanOpenDoorConfiguration": [
+					false,
+					false,
+					false,
+					false
+				]
+			},
+			"fields": {
+				"operationType": 2,
+				"outsideHandlesCanOpenDoorConfiguration": [
+					false,
+					false,
+					false,
+					false
+				],
+				"insideHandlesCanOpenDoorConfiguration": [
+					false,
+					false,
+					false,
+					false
+				],
+				"lockTimeoutConfiguration": 15239,
+				"autoRelockTime": 0,
+				"holdAndReleaseTime": 0,
+				"twistAssist": false,
+				"blockToBlock": false
+			}
+		},
+		{
+			"name": "door_lock.configuration_set/v4_constant_auto_relock",
+			"cc": 98,
+			"command": 4,
+			"version": 4,
+			"origin": "serialize",
+			"hex": "620401fffefe001e000000",
+			"class": "DoorLockCCConfigurationSet",
+			"input": {
+				"operationType": 1,
+				"outsideHandlesCanOpenDoorConfiguration": [
+					true,
+					true,
+					true,
+					true
+				],
+				"insideHandlesCanOpenDoorConfiguration": [
+					true,
+					true,
+					true,
+					true
+				],
+				"autoRelockTime": 30,
+				"holdAndReleaseTime": 0,
+				"twistAssist": false,
+				"blockToBlock": false
+			},
+			"fields": {
+				"operationType": 1,
+				"outsideHandlesCanOpenDoorConfiguration": [
+					true,
+					true,
+					true,
+					true
+				],
+				"insideHandlesCanOpenDoorConfiguration": [
+					true,
+					true,
+					true,
+					true
+				],
+				"autoRelockTime": 30,
+				"holdAndReleaseTime": 0,
+				"twistAssist": false,
+				"blockToBlock": false
+			}
+		},
+		{
+			"name": "door_lock.configuration_set/v4_timed_all_features",
+			"cc": 98,
+			"command": 4,
+			"version": 4,
+			"origin": "serialize",
+			"hex": "6204025a02050258fffe03",
+			"class": "DoorLockCCConfigurationSet",
+			"input": {
+				"operationType": 2,
+				"lockTimeoutConfiguration": 125,
+				"outsideHandlesCanOpenDoorConfiguration": [
+					true,
+					false,
+					true,
+					false
+				],
+				"insideHandlesCanOpenDoorConfiguration": [
+					false,
+					true,
+					false,
+					true
+				],
+				"autoRelockTime": 600,
+				"holdAndReleaseTime": 65534,
+				"twistAssist": true,
+				"blockToBlock": true
+			},
+			"fields": {
+				"operationType": 2,
+				"outsideHandlesCanOpenDoorConfiguration": [
+					true,
+					false,
+					true,
+					false
+				],
+				"insideHandlesCanOpenDoorConfiguration": [
+					false,
+					true,
+					false,
+					true
+				],
+				"lockTimeoutConfiguration": 125,
+				"autoRelockTime": 600,
+				"holdAndReleaseTime": 65534,
+				"twistAssist": true,
+				"blockToBlock": true
+			}
+		},
+		{
+			"name": "door_lock.configuration_set/v4_twist_assist_only",
+			"cc": 98,
+			"command": 4,
+			"version": 4,
+			"origin": "serialize",
+			"hex": "620401fffefe0000000001",
+			"class": "DoorLockCCConfigurationSet",
+			"input": {
+				"operationType": 1,
+				"outsideHandlesCanOpenDoorConfiguration": [
+					true,
+					true,
+					true,
+					true
+				],
+				"insideHandlesCanOpenDoorConfiguration": [
+					true,
+					true,
+					true,
+					true
+				],
+				"twistAssist": true
+			},
+			"fields": {
+				"operationType": 1,
+				"outsideHandlesCanOpenDoorConfiguration": [
+					true,
+					true,
+					true,
+					true
+				],
+				"insideHandlesCanOpenDoorConfiguration": [
+					true,
+					true,
+					true,
+					true
+				],
+				"autoRelockTime": 0,
+				"holdAndReleaseTime": 0,
+				"twistAssist": true,
+				"blockToBlock": false
+			}
+		},
+		{
+			"name": "door_lock.configuration_set/v4_block_to_block_only",
+			"cc": 98,
+			"command": 4,
+			"version": 4,
+			"origin": "serialize",
+			"hex": "620401fffefe0000000002",
+			"class": "DoorLockCCConfigurationSet",
+			"input": {
+				"operationType": 1,
+				"outsideHandlesCanOpenDoorConfiguration": [
+					true,
+					true,
+					true,
+					true
+				],
+				"insideHandlesCanOpenDoorConfiguration": [
+					true,
+					true,
+					true,
+					true
+				],
+				"blockToBlock": true
+			},
+			"fields": {
+				"operationType": 1,
+				"outsideHandlesCanOpenDoorConfiguration": [
+					true,
+					true,
+					true,
+					true
+				],
+				"insideHandlesCanOpenDoorConfiguration": [
+					true,
+					true,
+					true,
+					true
+				],
+				"autoRelockTime": 0,
+				"holdAndReleaseTime": 0,
+				"twistAssist": false,
+				"blockToBlock": true
+			}
+		},
+		{
+			"name": "door_lock.configuration_set/raw_v1_4_bytes_constant",
+			"cc": 98,
+			"command": 4,
+			"version": 1,
+			"origin": "raw",
+			"hex": "620401fffefe",
+			"class": "DoorLockCCConfigurationSet",
+			"fields": {
+				"operationType": 1,
+				"outsideHandlesCanOpenDoorConfiguration": [
+					true,
+					true,
+					true,
+					true
+				],
+				"insideHandlesCanOpenDoorConfiguration": [
+					true,
+					true,
+					true,
+					true
+				]
+			}
+		},
+		{
+			"name": "door_lock.configuration_set/raw_v1_4_bytes_timed",
+			"cc": 98,
+			"command": 4,
+			"version": 1,
+			"origin": "raw",
+			"hex": "62040211011e",
+			"class": "DoorLockCCConfigurationSet",
+			"fields": {
+				"operationType": 2,
+				"outsideHandlesCanOpenDoorConfiguration": [
+					true,
+					false,
+					false,
+					false
+				],
+				"insideHandlesCanOpenDoorConfiguration": [
+					true,
+					false,
+					false,
+					false
+				],
+				"lockTimeoutConfiguration": 90
+			}
+		},
+		{
+			"name": "door_lock.configuration_get/basic",
+			"cc": 98,
+			"command": 5,
+			"origin": "serialize",
+			"hex": "6205",
+			"class": "DoorLockCCConfigurationGet",
+			"input": {},
+			"fields": {}
+		},
+		{
+			"name": "door_lock.configuration_report/v1_constant",
+			"cc": 98,
+			"command": 6,
+			"version": 1,
+			"origin": "serialize",
+			"hex": "620601fffefe",
+			"class": "DoorLockCCConfigurationReport",
+			"input": {
+				"operationType": 1,
+				"outsideHandlesCanOpenDoorConfiguration": [
+					true,
+					true,
+					true,
+					true
+				],
+				"insideHandlesCanOpenDoorConfiguration": [
+					true,
+					true,
+					true,
+					true
+				]
+			},
+			"fields": {
+				"operationType": 1,
+				"outsideHandlesCanOpenDoorConfiguration": [
+					true,
+					true,
+					true,
+					true
+				],
+				"insideHandlesCanOpenDoorConfiguration": [
+					true,
+					true,
+					true,
+					true
+				]
+			}
+		},
+		{
+			"name": "door_lock.configuration_report/v1_timed_90s",
+			"cc": 98,
+			"command": 6,
+			"version": 1,
+			"origin": "serialize",
+			"hex": "62060213011e",
+			"class": "DoorLockCCConfigurationReport",
+			"input": {
+				"operationType": 2,
+				"lockTimeoutConfiguration": 90,
+				"outsideHandlesCanOpenDoorConfiguration": [
+					true,
+					false,
+					false,
+					false
+				],
+				"insideHandlesCanOpenDoorConfiguration": [
+					true,
+					true,
+					false,
+					false
+				]
+			},
+			"fields": {
+				"operationType": 2,
+				"outsideHandlesCanOpenDoorConfiguration": [
+					true,
+					false,
+					false,
+					false
+				],
+				"insideHandlesCanOpenDoorConfiguration": [
+					true,
+					true,
+					false,
+					false
+				],
+				"lockTimeoutConfiguration": 90
+			}
+		},
+		{
+			"name": "door_lock.configuration_report/v4_constant",
+			"cc": 98,
+			"command": 6,
+			"version": 4,
+			"origin": "serialize",
+			"hex": "620601fffefe0000000000",
+			"class": "DoorLockCCConfigurationReport",
+			"input": {
+				"operationType": 1,
+				"outsideHandlesCanOpenDoorConfiguration": [
+					true,
+					true,
+					true,
+					true
+				],
+				"insideHandlesCanOpenDoorConfiguration": [
+					true,
+					true,
+					true,
+					true
+				],
+				"autoRelockTime": 0,
+				"holdAndReleaseTime": 0,
+				"twistAssist": false,
+				"blockToBlock": false
+			},
+			"fields": {
+				"operationType": 1,
+				"outsideHandlesCanOpenDoorConfiguration": [
+					true,
+					true,
+					true,
+					true
+				],
+				"insideHandlesCanOpenDoorConfiguration": [
+					true,
+					true,
+					true,
+					true
+				],
+				"autoRelockTime": 0,
+				"holdAndReleaseTime": 0,
+				"twistAssist": false,
+				"blockToBlock": false
+			}
+		},
+		{
+			"name": "door_lock.configuration_report/v4_timed_all_features",
+			"cc": 98,
+			"command": 6,
+			"version": 4,
+			"origin": "serialize",
+			"hex": "620602813c01123400ff03",
+			"class": "DoorLockCCConfigurationReport",
+			"input": {
+				"operationType": 2,
+				"lockTimeoutConfiguration": 3601,
+				"outsideHandlesCanOpenDoorConfiguration": [
+					false,
+					false,
+					false,
+					true
+				],
+				"insideHandlesCanOpenDoorConfiguration": [
+					true,
+					false,
+					false,
+					false
+				],
+				"autoRelockTime": 4660,
+				"holdAndReleaseTime": 255,
+				"twistAssist": true,
+				"blockToBlock": true
+			},
+			"fields": {
+				"operationType": 2,
+				"outsideHandlesCanOpenDoorConfiguration": [
+					false,
+					false,
+					false,
+					true
+				],
+				"insideHandlesCanOpenDoorConfiguration": [
+					true,
+					false,
+					false,
+					false
+				],
+				"lockTimeoutConfiguration": 3601,
+				"autoRelockTime": 4660,
+				"holdAndReleaseTime": 255,
+				"twistAssist": true,
+				"blockToBlock": true
+			}
+		},
+		{
+			"name": "door_lock.configuration_report/v4_auto_relock_only",
+			"cc": 98,
+			"command": 6,
+			"version": 4,
+			"origin": "serialize",
+			"hex": "6206010ffefe003c000000",
+			"class": "DoorLockCCConfigurationReport",
+			"input": {
+				"operationType": 1,
+				"outsideHandlesCanOpenDoorConfiguration": [
+					false,
+					false,
+					false,
+					false
+				],
+				"insideHandlesCanOpenDoorConfiguration": [
+					true,
+					true,
+					true,
+					true
+				],
+				"autoRelockTime": 60
+			},
+			"fields": {
+				"operationType": 1,
+				"outsideHandlesCanOpenDoorConfiguration": [
+					false,
+					false,
+					false,
+					false
+				],
+				"insideHandlesCanOpenDoorConfiguration": [
+					true,
+					true,
+					true,
+					true
+				],
+				"autoRelockTime": 60,
+				"holdAndReleaseTime": 0,
+				"twistAssist": false,
+				"blockToBlock": false
+			}
+		},
+		{
+			"name": "door_lock.configuration_report/raw_constant_with_timeout_bytes",
+			"cc": 98,
+			"command": 6,
+			"version": 1,
+			"origin": "raw",
+			"hex": "620601ff011e",
+			"class": "DoorLockCCConfigurationReport",
+			"fields": {
+				"operationType": 1,
+				"outsideHandlesCanOpenDoorConfiguration": [
+					true,
+					true,
+					true,
+					true
+				],
+				"insideHandlesCanOpenDoorConfiguration": [
+					true,
+					true,
+					true,
+					true
+				]
+			}
+		},
+		{
+			"name": "door_lock.configuration_report/raw_timed_invalid_timeout",
+			"cc": 98,
+			"command": 6,
+			"version": 1,
+			"origin": "raw",
+			"hex": "620602fffefe",
+			"class": "DoorLockCCConfigurationReport",
+			"fields": {
+				"operationType": 2,
+				"outsideHandlesCanOpenDoorConfiguration": [
+					true,
+					true,
+					true,
+					true
+				],
+				"insideHandlesCanOpenDoorConfiguration": [
+					true,
+					true,
+					true,
+					true
+				]
+			}
+		},
+		{
+			"name": "door_lock.configuration_report/raw_too_short",
+			"cc": 98,
+			"command": 6,
+			"version": 1,
+			"origin": "raw",
+			"hex": "620601fffe",
+			"invalid": true,
+			"reason": "",
+			"fields": null
+		},
+		{
+			"name": "door_lock.capabilities_get/basic",
+			"cc": 98,
+			"command": 7,
+			"version": 4,
+			"origin": "serialize",
+			"hex": "6207",
+			"class": "DoorLockCCCapabilitiesGet",
+			"input": {},
+			"fields": {}
+		},
+		{
+			"name": "door_lock.capabilities_report/v4_minimal",
+			"cc": 98,
+			"command": 8,
+			"version": 4,
+			"origin": "serialize",
+			"hex": "620801020200ff000200",
+			"class": "DoorLockCCCapabilitiesReport",
+			"input": {
+				"supportedOperationTypes": [
+					1
+				],
+				"supportedDoorLockModes": [
+					0,
+					255
+				],
+				"supportedOutsideHandles": [
+					false,
+					false,
+					false,
+					false
+				],
+				"supportedInsideHandles": [
+					false,
+					false,
+					false,
+					false
+				],
+				"doorSupported": false,
+				"boltSupported": true,
+				"latchSupported": false,
+				"blockToBlockSupported": false,
+				"twistAssistSupported": false,
+				"holdAndReleaseSupported": false,
+				"autoRelockSupported": false
+			},
+			"fields": {
+				"supportedOperationTypes": [
+					1
+				],
+				"supportedDoorLockModes": [
+					0,
+					255
+				],
+				"supportedOutsideHandles": [
+					false,
+					false,
+					false,
+					false
+				],
+				"supportedInsideHandles": [
+					false,
+					false,
+					false,
+					false
+				],
+				"latchSupported": false,
+				"boltSupported": true,
+				"doorSupported": false,
+				"autoRelockSupported": false,
+				"holdAndReleaseSupported": false,
+				"twistAssistSupported": false,
+				"blockToBlockSupported": false
+			}
+		},
+		{
+			"name": "door_lock.capabilities_report/v4_everything",
+			"cc": 98,
+			"command": 8,
+			"version": 4,
+			"origin": "serialize",
+			"hex": "6208010607000110112021ffff070f",
+			"class": "DoorLockCCCapabilitiesReport",
+			"input": {
+				"supportedOperationTypes": [
+					1,
+					2
+				],
+				"supportedDoorLockModes": [
+					0,
+					1,
+					16,
+					17,
+					32,
+					33,
+					255
+				],
+				"supportedOutsideHandles": [
+					true,
+					true,
+					true,
+					true
+				],
+				"supportedInsideHandles": [
+					true,
+					true,
+					true,
+					true
+				],
+				"doorSupported": true,
+				"boltSupported": true,
+				"latchSupported": true,
+				"blockToBlockSupported": true,
+				"twistAssistSupported": true,
+				"holdAndReleaseSupported": true,
+				"autoRelockSupported": true
+			},
+			"fields": {
+				"supportedOperationTypes": [
+					1,
+					2
+				],
+				"supportedDoorLockModes": [
+					0,
+					1,
+					16,
+					17,
+					32,
+					33,
+					255
+				],
+				"supportedOutsideHandles": [
+					true,
+					true,
+					true,
+					true
+				],
+				"supportedInsideHandles": [
+					true,
+					true,
+					true,
+					true
+				],
+				"latchSupported": true,
+				"boltSupported": true,
+				"doorSupported": true,
+				"autoRelockSupported": true,
+				"holdAndReleaseSupported": true,
+				"twistAssistSupported": true,
+				"blockToBlockSupported": true
+			}
+		},
+		{
+			"name": "door_lock.capabilities_report/v4_typical_deadbolt",
+			"cc": 98,
+			"command": 8,
+			"version": 4,
+			"origin": "serialize",
+			"hex": "62080106030001ff110608",
+			"class": "DoorLockCCCapabilitiesReport",
+			"input": {
+				"supportedOperationTypes": [
+					1,
+					2
+				],
+				"supportedDoorLockModes": [
+					0,
+					1,
+					255
+				],
+				"supportedOutsideHandles": [
+					true,
+					false,
+					false,
+					false
+				],
+				"supportedInsideHandles": [
+					true,
+					false,
+					false,
+					false
+				],
+				"doorSupported": false,
+				"boltSupported": true,
+				"latchSupported": true,
+				"blockToBlockSupported": false,
+				"twistAssistSupported": false,
+				"holdAndReleaseSupported": false,
+				"autoRelockSupported": true
+			},
+			"fields": {
+				"supportedOperationTypes": [
+					1,
+					2
+				],
+				"supportedDoorLockModes": [
+					0,
+					1,
+					255
+				],
+				"supportedOutsideHandles": [
+					true,
+					false,
+					false,
+					false
+				],
+				"supportedInsideHandles": [
+					true,
+					false,
+					false,
+					false
+				],
+				"latchSupported": true,
+				"boltSupported": true,
+				"doorSupported": false,
+				"autoRelockSupported": true,
+				"holdAndReleaseSupported": false,
+				"twistAssistSupported": false,
+				"blockToBlockSupported": false
+			}
+		},
+		{
+			"name": "door_lock.capabilities_report/raw_two_byte_operation_mask",
+			"cc": 98,
+			"command": 8,
+			"version": 4,
+			"origin": "raw",
+			"hex": "62080206000200ff110208",
+			"class": "DoorLockCCCapabilitiesReport",
+			"fields": {
+				"supportedOperationTypes": [
+					1,
+					2
+				],
+				"supportedDoorLockModes": [
+					0,
+					255
+				],
+				"supportedOutsideHandles": [
+					true,
+					false,
+					false,
+					false
+				],
+				"supportedInsideHandles": [
+					true,
+					false,
+					false,
+					false
+				],
+				"latchSupported": false,
+				"boltSupported": true,
+				"doorSupported": false,
+				"autoRelockSupported": true,
+				"holdAndReleaseSupported": false,
+				"twistAssistSupported": false,
+				"blockToBlockSupported": false
+			}
+		},
+		{
+			"name": "user_code.set/v1_occupied_4_digits",
+			"cc": 99,
+			"command": 1,
+			"version": 1,
+			"origin": "serialize",
+			"hex": "6301010131323334",
+			"class": "UserCodeCCSet",
+			"input": {
+				"userId": 1,
+				"userIdStatus": 1,
+				"userCode": "1234"
+			},
+			"fields": {
+				"userId": 1,
+				"userIdStatus": 1,
+				"userCode": "1234"
+			}
+		},
+		{
+			"name": "user_code.set/v1_occupied_6_digits",
+			"cc": 99,
+			"command": 1,
+			"version": 1,
+			"origin": "serialize",
+			"hex": "63010501313233343536",
+			"class": "UserCodeCCSet",
+			"input": {
+				"userId": 5,
+				"userIdStatus": 1,
+				"userCode": "123456"
+			},
+			"fields": {
+				"userId": 5,
+				"userIdStatus": 1,
+				"userCode": "123456"
+			}
+		},
+		{
+			"name": "user_code.set/v1_occupied_10_digits",
+			"cc": 99,
+			"command": 1,
+			"version": 1,
+			"origin": "serialize",
+			"hex": "6301140130313233343536373839",
+			"class": "UserCodeCCSet",
+			"input": {
+				"userId": 20,
+				"userIdStatus": 1,
+				"userCode": "0123456789"
+			},
+			"fields": {
+				"userId": 20,
+				"userIdStatus": 1,
+				"userCode": "0123456789"
+			}
+		},
+		{
+			"name": "user_code.set/v1_occupied_user_255",
+			"cc": 99,
+			"command": 1,
+			"version": 1,
+			"origin": "serialize",
+			"hex": "6301ff0139393939",
+			"class": "UserCodeCCSet",
+			"input": {
+				"userId": 255,
+				"userIdStatus": 1,
+				"userCode": "9999"
+			},
+			"fields": {
+				"userId": 255,
+				"userIdStatus": 1,
+				"userCode": "9999"
+			}
+		},
+		{
+			"name": "user_code.set/v1_disabled",
+			"cc": 99,
+			"command": 1,
+			"version": 1,
+			"origin": "serialize",
+			"hex": "6301030234333231",
+			"class": "UserCodeCCSet",
+			"input": {
+				"userId": 3,
+				"userIdStatus": 2,
+				"userCode": "4321"
+			},
+			"fields": {
+				"userId": 3,
+				"userIdStatus": 2,
+				"userCode": "4321"
+			}
+		},
+		{
+			"name": "user_code.set/v1_code_as_bytes",
+			"cc": 99,
+			"command": 1,
+			"version": 1,
+			"origin": "serialize",
+			"hex": "6301020131323334",
+			"class": "UserCodeCCSet",
+			"input": {
+				"userId": 2,
+				"userIdStatus": 1,
+				"userCode": "1234"
+			},
+			"fields": {
+				"userId": 2,
+				"userIdStatus": 1,
+				"userCode": "1234"
+			}
+		},
+		{
+			"name": "user_code.set/v1_clear_one",
+			"cc": 99,
+			"command": 1,
+			"version": 1,
+			"origin": "serialize",
+			"hex": "6301070000000000",
+			"class": "UserCodeCCSet",
+			"input": {
+				"userId": 7,
+				"userIdStatus": 0
+			},
+			"fields": {
+				"userId": 7,
+				"userIdStatus": 0,
+				"userCode": "\u0000\u0000\u0000\u0000"
+			}
+		},
+		{
+			"name": "user_code.set/v1_clear_all",
+			"cc": 99,
+			"command": 1,
+			"version": 1,
+			"origin": "serialize",
+			"hex": "6301000000000000",
+			"class": "UserCodeCCSet",
+			"input": {
+				"userId": 0,
+				"userIdStatus": 0
+			},
+			"fields": {
+				"userId": 0,
+				"userIdStatus": 0,
+				"userCode": "\u0000\u0000\u0000\u0000"
+			}
+		},
+		{
+			"name": "user_code.set/raw_available_without_code",
+			"cc": 99,
+			"command": 1,
+			"version": 1,
+			"origin": "raw",
+			"hex": "63010700",
+			"class": "UserCodeCCSet",
+			"fields": {
+				"userId": 7,
+				"userIdStatus": 0,
+				"userCode": "\u0000\u0000\u0000\u0000"
+			}
+		},
+		{
+			"name": "user_code.set/raw_status_not_available",
+			"cc": 99,
+			"command": 1,
+			"version": 1,
+			"origin": "raw",
+			"hex": "630107fe31323334",
+			"invalid": true,
+			"reason": "Invalid user ID status",
+			"fields": null
+		},
+		{
+			"name": "user_code.get/user_1",
+			"cc": 99,
+			"command": 2,
+			"version": 1,
+			"origin": "serialize",
+			"hex": "630201",
+			"class": "UserCodeCCGet",
+			"input": {
+				"userId": 1
+			},
+			"fields": {
+				"userId": 1
+			}
+		},
+		{
+			"name": "user_code.get/user_255",
+			"cc": 99,
+			"command": 2,
+			"version": 1,
+			"origin": "serialize",
+			"hex": "6302ff",
+			"class": "UserCodeCCGet",
+			"input": {
+				"userId": 255
+			},
+			"fields": {
+				"userId": 255
+			}
+		},
+		{
+			"name": "user_code.report/occupied_4_digits",
+			"cc": 99,
+			"command": 3,
+			"version": 1,
+			"origin": "serialize",
+			"hex": "6303010131323334",
+			"class": "UserCodeCCReport",
+			"input": {
+				"userId": 1,
+				"userIdStatus": 1,
+				"userCode": "1234"
+			},
+			"fields": {
+				"userId": 1,
+				"userIdStatus": 1,
+				"userCode": "1234"
+			}
+		},
+		{
+			"name": "user_code.report/occupied_10_digits",
+			"cc": 99,
+			"command": 3,
+			"version": 1,
+			"origin": "serialize",
+			"hex": "6303140130313233343536373839",
+			"class": "UserCodeCCReport",
+			"input": {
+				"userId": 20,
+				"userIdStatus": 1,
+				"userCode": "0123456789"
+			},
+			"fields": {
+				"userId": 20,
+				"userIdStatus": 1,
+				"userCode": "0123456789"
+			}
+		},
+		{
+			"name": "user_code.report/disabled",
+			"cc": 99,
+			"command": 3,
+			"version": 1,
+			"origin": "serialize",
+			"hex": "6303030234333231",
+			"class": "UserCodeCCReport",
+			"input": {
+				"userId": 3,
+				"userIdStatus": 2,
+				"userCode": "4321"
+			},
+			"fields": {
+				"userId": 3,
+				"userIdStatus": 2,
+				"userCode": "4321"
+			}
+		},
+		{
+			"name": "user_code.report/available_no_code",
+			"cc": 99,
+			"command": 3,
+			"version": 1,
+			"origin": "serialize",
+			"hex": "63030400",
+			"class": "UserCodeCCReport",
+			"input": {
+				"userId": 4,
+				"userIdStatus": 0
+			},
+			"fields": {
+				"userId": 4,
+				"userIdStatus": 0,
+				"userCode": ""
+			}
+		},
+		{
+			"name": "user_code.report/status_not_available_no_code",
+			"cc": 99,
+			"command": 3,
+			"version": 1,
+			"origin": "serialize",
+			"hex": "630363fe",
+			"class": "UserCodeCCReport",
+			"input": {
+				"userId": 99,
+				"userIdStatus": 254
+			},
+			"fields": {
+				"userId": 99,
+				"userIdStatus": 254,
+				"userCode": ""
+			}
+		},
+		{
+			"name": "user_code.report/v2_messaging",
+			"cc": 99,
+			"command": 3,
+			"version": 2,
+			"origin": "serialize",
+			"hex": "6303060332343638",
+			"class": "UserCodeCCReport",
+			"input": {
+				"userId": 6,
+				"userIdStatus": 3,
+				"userCode": "2468"
+			},
+			"fields": {
+				"userId": 6,
+				"userIdStatus": 3,
+				"userCode": "2468"
+			}
+		},
+		{
+			"name": "user_code.report/v2_passage_mode",
+			"cc": 99,
+			"command": 3,
+			"version": 2,
+			"origin": "serialize",
+			"hex": "6303060431333537",
+			"class": "UserCodeCCReport",
+			"input": {
+				"userId": 6,
+				"userIdStatus": 4,
+				"userCode": "1357"
+			},
+			"fields": {
+				"userId": 6,
+				"userIdStatus": 4,
+				"userCode": "1357"
+			}
+		},
+		{
+			"name": "user_code.report/raw_available_zero_code",
+			"cc": 99,
+			"command": 3,
+			"version": 1,
+			"origin": "raw",
+			"hex": "6303040000000000",
+			"class": "UserCodeCCReport",
+			"fields": {
+				"userId": 4,
+				"userIdStatus": 0,
+				"userCode": ""
+			}
+		},
+		{
+			"name": "user_code.report/raw_available_zero_code_10",
+			"cc": 99,
+			"command": 3,
+			"version": 1,
+			"origin": "raw",
+			"hex": "6303040000000000000000000000",
+			"class": "UserCodeCCReport",
+			"fields": {
+				"userId": 4,
+				"userIdStatus": 0,
+				"userCode": ""
+			}
+		},
+		{
+			"name": "user_code.report/raw_occupied_zero_padded",
+			"cc": 99,
+			"command": 3,
+			"version": 1,
+			"origin": "raw",
+			"hex": "6303010131323334000000000000",
+			"class": "UserCodeCCReport",
+			"fields": {
+				"userId": 1,
+				"userIdStatus": 1,
+				"userCode": "1234"
+			}
+		},
+		{
+			"name": "user_code.report/raw_occupied_space_padded",
+			"cc": 99,
+			"command": 3,
+			"version": 1,
+			"origin": "raw",
+			"hex": "63030101313233342020",
+			"class": "UserCodeCCReport",
+			"fields": {
+				"userId": 1,
+				"userIdStatus": 1,
+				"userCode": "1234  "
+			}
+		},
+		{
+			"name": "user_code.report/raw_occupied_crlf_padded",
+			"cc": 99,
+			"command": 3,
+			"version": 1,
+			"origin": "raw",
+			"hex": "63030101313233340d0a",
+			"class": "UserCodeCCReport",
+			"fields": {
+				"userId": 1,
+				"userIdStatus": 1,
+				"userCode": "1234"
+			}
+		},
+		{
+			"name": "user_code.report/raw_occupied_non_ascii",
+			"cc": 99,
+			"command": 3,
+			"version": 1,
+			"origin": "raw",
+			"hex": "6303010101020304",
+			"class": "UserCodeCCReport",
+			"fields": {
+				"userId": 1,
+				"userIdStatus": 1,
+				"userCode": {
+					"hex": "01020304"
+				}
+			}
+		},
+		{
+			"name": "user_code.report/raw_occupied_hidden_asterisks",
+			"cc": 99,
+			"command": 3,
+			"version": 1,
+			"origin": "raw",
+			"hex": "630301012a2a2a2a2a2a2a2a2a2a",
+			"class": "UserCodeCCReport",
+			"fields": {
+				"userId": 1,
+				"userIdStatus": 1,
+				"userCode": "**********"
+			}
+		},
+		{
+			"name": "user_code.report/raw_status_not_available_zero_code",
+			"cc": 99,
+			"command": 3,
+			"version": 1,
+			"origin": "raw",
+			"hex": "6303fafe00000000",
+			"class": "UserCodeCCReport",
+			"fields": {
+				"userId": 250,
+				"userIdStatus": 254,
+				"userCode": ""
+			}
+		},
+		{
+			"name": "user_code.report/raw_occupied_code_too_short",
+			"cc": 99,
+			"command": 3,
+			"version": 1,
+			"origin": "raw",
+			"hex": "630301013132",
+			"invalid": true,
+			"reason": "",
+			"fields": null
+		},
+		{
+			"name": "user_code.report/raw_occupied_no_code",
+			"cc": 99,
+			"command": 3,
+			"version": 1,
+			"origin": "raw",
+			"hex": "63030101",
+			"invalid": true,
+			"reason": "",
+			"fields": null
+		},
+		{
+			"name": "user_code.report/raw_too_short",
+			"cc": 99,
+			"command": 3,
+			"version": 1,
+			"origin": "raw",
+			"hex": "630301",
+			"invalid": true,
+			"reason": "",
+			"fields": null
+		},
+		{
+			"name": "user_code.users_number_get/basic",
+			"cc": 99,
+			"command": 4,
+			"version": 1,
+			"origin": "serialize",
+			"hex": "6304",
+			"class": "UserCodeCCUsersNumberGet",
+			"input": {},
+			"fields": {}
+		},
+		{
+			"name": "user_code.users_number_report/v1_one_byte_20",
+			"cc": 99,
+			"command": 5,
+			"version": 1,
+			"origin": "raw",
+			"hex": "630514",
+			"class": "UserCodeCCUsersNumberReport",
+			"fields": {
+				"supportedUsers": 20
+			}
+		},
+		{
+			"name": "user_code.users_number_report/v1_one_byte_255",
+			"cc": 99,
+			"command": 5,
+			"version": 1,
+			"origin": "raw",
+			"hex": "6305ff",
+			"class": "UserCodeCCUsersNumberReport",
+			"fields": {
+				"supportedUsers": 255
+			}
+		},
+		{
+			"name": "user_code.users_number_report/raw_two_bytes_reads_v1",
+			"cc": 99,
+			"command": 5,
+			"version": 1,
+			"origin": "raw",
+			"hex": "63051400",
+			"class": "UserCodeCCUsersNumberReport",
+			"fields": {
+				"supportedUsers": 20
+			}
+		},
+		{
+			"name": "user_code.users_number_report/v2_20",
+			"cc": 99,
+			"command": 5,
+			"version": 2,
+			"origin": "serialize",
+			"hex": "6305140014",
+			"class": "UserCodeCCUsersNumberReport",
+			"input": {
+				"supportedUsers": 20
+			},
+			"fields": {
+				"supportedUsers": 20
+			}
+		},
+		{
+			"name": "user_code.users_number_report/v2_250",
+			"cc": 99,
+			"command": 5,
+			"version": 2,
+			"origin": "serialize",
+			"hex": "6305fa00fa",
+			"class": "UserCodeCCUsersNumberReport",
+			"input": {
+				"supportedUsers": 250
+			},
+			"fields": {
+				"supportedUsers": 250
+			}
+		},
+		{
+			"name": "user_code.users_number_report/v2_255",
+			"cc": 99,
+			"command": 5,
+			"version": 2,
+			"origin": "serialize",
+			"hex": "6305ff00ff",
+			"class": "UserCodeCCUsersNumberReport",
+			"input": {
+				"supportedUsers": 255
+			},
+			"fields": {
+				"supportedUsers": 255
+			}
+		},
+		{
+			"name": "user_code.users_number_report/v2_300",
+			"cc": 99,
+			"command": 5,
+			"version": 2,
+			"origin": "serialize",
+			"hex": "6305ff012c",
+			"class": "UserCodeCCUsersNumberReport",
+			"input": {
+				"supportedUsers": 300
+			},
+			"fields": {
+				"supportedUsers": 300
+			}
+		},
+		{
+			"name": "user_code.users_number_report/v2_65535",
+			"cc": 99,
+			"command": 5,
+			"version": 2,
+			"origin": "serialize",
+			"hex": "6305ffffff",
+			"class": "UserCodeCCUsersNumberReport",
+			"input": {
+				"supportedUsers": 65535
+			},
+			"fields": {
+				"supportedUsers": 65535
+			}
+		},
+		{
+			"name": "user_code.capabilities_get/basic",
+			"cc": 99,
+			"command": 6,
+			"version": 2,
+			"origin": "serialize",
+			"hex": "6306",
+			"class": "UserCodeCCCapabilitiesGet",
+			"input": {},
+			"fields": {}
+		},
+		{
+			"name": "user_code.capabilities_report/v2_digits_only",
+			"cc": 99,
+			"command": 7,
+			"version": 2,
+			"origin": "serialize",
+			"hex": "63078107810108000000000000ff03",
+			"class": "UserCodeCCCapabilitiesReport",
+			"input": {
+				"supportsAdminCode": true,
+				"supportsAdminCodeDeactivation": false,
+				"supportsUserCodeChecksum": true,
+				"supportsMultipleUserCodeReport": false,
+				"supportsMultipleUserCodeSet": false,
+				"supportedUserIDStatuses": [
+					0,
+					1,
+					2
+				],
+				"supportedKeypadModes": [
+					0
+				],
+				"supportedASCIIChars": "0123456789"
+			},
+			"fields": {
+				"supportsAdminCode": true,
+				"supportsAdminCodeDeactivation": false,
+				"supportsUserCodeChecksum": true,
+				"supportsMultipleUserCodeReport": false,
+				"supportsMultipleUserCodeSet": false,
+				"supportedUserIDStatuses": [
+					0,
+					1,
+					2
+				],
+				"supportedKeypadModes": [
+					0
+				],
+				"supportedASCIIChars": "0123456789"
+			}
+		},
+		{
+			"name": "user_code.capabilities_report/v2_everything",
+			"cc": 99,
+			"command": 7,
+			"version": 2,
+			"origin": "serialize",
+			"hex": "6307c11fe10f0d000000000804ff031e0000001e",
+			"class": "UserCodeCCCapabilitiesReport",
+			"input": {
+				"supportsAdminCode": true,
+				"supportsAdminCodeDeactivation": true,
+				"supportsUserCodeChecksum": true,
+				"supportsMultipleUserCodeReport": true,
+				"supportsMultipleUserCodeSet": true,
+				"supportedUserIDStatuses": [
+					0,
+					1,
+					2,
+					3,
+					4
+				],
+				"supportedKeypadModes": [
+					0,
+					1,
+					2,
+					3
+				],
+				"supportedASCIIChars": "0123456789ABCDabcd*#"
+			},
+			"fields": {
+				"supportsAdminCode": true,
+				"supportsAdminCodeDeactivation": true,
+				"supportsUserCodeChecksum": true,
+				"supportsMultipleUserCodeReport": true,
+				"supportsMultipleUserCodeSet": true,
+				"supportedUserIDStatuses": [
+					0,
+					1,
+					2,
+					3,
+					4
+				],
+				"supportedKeypadModes": [
+					0,
+					1,
+					2,
+					3
+				],
+				"supportedASCIIChars": "#*0123456789ABCDabcd"
+			}
+		},
+		{
+			"name": "user_code.capabilities_report/v2_nothing_optional",
+			"cc": 99,
+			"command": 7,
+			"version": 2,
+			"origin": "serialize",
+			"hex": "63070103010108000000000000ff03",
+			"class": "UserCodeCCCapabilitiesReport",
+			"input": {
+				"supportsAdminCode": false,
+				"supportsAdminCodeDeactivation": false,
+				"supportsUserCodeChecksum": false,
+				"supportsMultipleUserCodeReport": false,
+				"supportsMultipleUserCodeSet": false,
+				"supportedUserIDStatuses": [
+					0,
+					1
+				],
+				"supportedKeypadModes": [
+					0
+				],
+				"supportedASCIIChars": "0123456789"
+			},
+			"fields": {
+				"supportsAdminCode": false,
+				"supportsAdminCodeDeactivation": false,
+				"supportsUserCodeChecksum": false,
+				"supportsMultipleUserCodeReport": false,
+				"supportsMultipleUserCodeSet": false,
+				"supportedUserIDStatuses": [
+					0,
+					1
+				],
+				"supportedKeypadModes": [
+					0
+				],
+				"supportedASCIIChars": "0123456789"
+			}
+		},
+		{
+			"name": "user_code.keypad_mode_set/normal",
+			"cc": 99,
+			"command": 8,
+			"version": 2,
+			"origin": "serialize",
+			"hex": "630800",
+			"class": "UserCodeCCKeypadModeSet",
+			"input": {
+				"keypadMode": 0
+			},
+			"fields": {
+				"keypadMode": 0
+			}
+		},
+		{
+			"name": "user_code.keypad_mode_report/normal",
+			"cc": 99,
+			"command": 10,
+			"version": 2,
+			"origin": "serialize",
+			"hex": "630a00",
+			"class": "UserCodeCCKeypadModeReport",
+			"input": {
+				"keypadMode": 0
+			},
+			"fields": {
+				"keypadMode": 0
+			}
+		},
+		{
+			"name": "user_code.keypad_mode_set/vacation",
+			"cc": 99,
+			"command": 8,
+			"version": 2,
+			"origin": "serialize",
+			"hex": "630801",
+			"class": "UserCodeCCKeypadModeSet",
+			"input": {
+				"keypadMode": 1
+			},
+			"fields": {
+				"keypadMode": 1
+			}
+		},
+		{
+			"name": "user_code.keypad_mode_report/vacation",
+			"cc": 99,
+			"command": 10,
+			"version": 2,
+			"origin": "serialize",
+			"hex": "630a01",
+			"class": "UserCodeCCKeypadModeReport",
+			"input": {
+				"keypadMode": 1
+			},
+			"fields": {
+				"keypadMode": 1
+			}
+		},
+		{
+			"name": "user_code.keypad_mode_set/privacy",
+			"cc": 99,
+			"command": 8,
+			"version": 2,
+			"origin": "serialize",
+			"hex": "630802",
+			"class": "UserCodeCCKeypadModeSet",
+			"input": {
+				"keypadMode": 2
+			},
+			"fields": {
+				"keypadMode": 2
+			}
+		},
+		{
+			"name": "user_code.keypad_mode_report/privacy",
+			"cc": 99,
+			"command": 10,
+			"version": 2,
+			"origin": "serialize",
+			"hex": "630a02",
+			"class": "UserCodeCCKeypadModeReport",
+			"input": {
+				"keypadMode": 2
+			},
+			"fields": {
+				"keypadMode": 2
+			}
+		},
+		{
+			"name": "user_code.keypad_mode_set/locked_out",
+			"cc": 99,
+			"command": 8,
+			"version": 2,
+			"origin": "serialize",
+			"hex": "630803",
+			"class": "UserCodeCCKeypadModeSet",
+			"input": {
+				"keypadMode": 3
+			},
+			"fields": {
+				"keypadMode": 3
+			}
+		},
+		{
+			"name": "user_code.keypad_mode_report/locked_out",
+			"cc": 99,
+			"command": 10,
+			"version": 2,
+			"origin": "serialize",
+			"hex": "630a03",
+			"class": "UserCodeCCKeypadModeReport",
+			"input": {
+				"keypadMode": 3
+			},
+			"fields": {
+				"keypadMode": 3
+			}
+		},
+		{
+			"name": "user_code.keypad_mode_get/basic",
+			"cc": 99,
+			"command": 9,
+			"version": 2,
+			"origin": "serialize",
+			"hex": "6309",
+			"class": "UserCodeCCKeypadModeGet",
+			"input": {},
+			"fields": {}
+		},
+		{
+			"name": "user_code.extended_user_code_set/one_entry",
+			"cc": 99,
+			"command": 11,
+			"version": 2,
+			"origin": "serialize",
+			"hex": "630b010001010431323334",
+			"class": "UserCodeCCExtendedUserCodeSet",
+			"input": {
+				"userCodes": [
+					{
+						"userId": 1,
+						"userIdStatus": 1,
+						"userCode": "1234"
+					}
+				]
+			},
+			"fields": {
+				"userCodes": [
+					{
+						"userId": 1,
+						"userIdStatus": 1,
+						"userCode": "1234"
+					}
+				]
+			}
+		},
+		{
+			"name": "user_code.extended_user_code_set/one_entry_10_digits",
+			"cc": 99,
+			"command": 11,
+			"version": 2,
+			"origin": "serialize",
+			"hex": "630b010014010a30313233343536373839",
+			"class": "UserCodeCCExtendedUserCodeSet",
+			"input": {
+				"userCodes": [
+					{
+						"userId": 20,
+						"userIdStatus": 1,
+						"userCode": "0123456789"
+					}
+				]
+			},
+			"fields": {
+				"userCodes": [
+					{
+						"userId": 20,
+						"userIdStatus": 1,
+						"userCode": "0123456789"
+					}
+				]
+			}
+		},
+		{
+			"name": "user_code.extended_user_code_set/user_id_300",
+			"cc": 99,
+			"command": 11,
+			"version": 2,
+			"origin": "serialize",
+			"hex": "630b01012c0106363534333231",
+			"class": "UserCodeCCExtendedUserCodeSet",
+			"input": {
+				"userCodes": [
+					{
+						"userId": 300,
+						"userIdStatus": 1,
+						"userCode": "654321"
+					}
+				]
+			},
+			"fields": {
+				"userCodes": [
+					{
+						"userId": 300,
+						"userIdStatus": 1,
+						"userCode": "654321"
+					}
+				]
+			}
+		},
+		{
+			"name": "user_code.extended_user_code_set/user_id_65535",
+			"cc": 99,
+			"command": 11,
+			"version": 2,
+			"origin": "serialize",
+			"hex": "630b01ffff020431313131",
+			"class": "UserCodeCCExtendedUserCodeSet",
+			"input": {
+				"userCodes": [
+					{
+						"userId": 65535,
+						"userIdStatus": 2,
+						"userCode": "1111"
+					}
+				]
+			},
+			"fields": {
+				"userCodes": [
+					{
+						"userId": 65535,
+						"userIdStatus": 2,
+						"userCode": "1111"
+					}
+				]
+			}
+		},
+		{
+			"name": "user_code.extended_user_code_set/three_entries",
+			"cc": 99,
+			"command": 11,
+			"version": 2,
+			"origin": "serialize",
+			"hex": "630b030001010431323334000202063536373839300100030a30303030303030303030",
+			"class": "UserCodeCCExtendedUserCodeSet",
+			"input": {
+				"userCodes": [
+					{
+						"userId": 1,
+						"userIdStatus": 1,
+						"userCode": "1234"
+					},
+					{
+						"userId": 2,
+						"userIdStatus": 2,
+						"userCode": "567890"
+					},
+					{
+						"userId": 256,
+						"userIdStatus": 3,
+						"userCode": "0000000000"
+					}
+				]
+			},
+			"fields": {
+				"userCodes": [
+					{
+						"userId": 1,
+						"userIdStatus": 1,
+						"userCode": "1234"
+					},
+					{
+						"userId": 2,
+						"userIdStatus": 2,
+						"userCode": "567890"
+					},
+					{
+						"userId": 256,
+						"userIdStatus": 3,
+						"userCode": "0000000000"
+					}
+				]
+			}
+		},
+		{
+			"name": "user_code.extended_user_code_set/clear_one",
+			"cc": 99,
+			"command": 11,
+			"version": 2,
+			"origin": "serialize",
+			"hex": "630b0100070000",
+			"class": "UserCodeCCExtendedUserCodeSet",
+			"input": {
+				"userCodes": [
+					{
+						"userId": 7,
+						"userIdStatus": 0
+					}
+				]
+			},
+			"fields": {
+				"userCodes": [
+					{
+						"userId": 7,
+						"userIdStatus": 0
+					}
+				]
+			}
+		},
+		{
+			"name": "user_code.extended_user_code_set/clear_one_user_id_300",
+			"cc": 99,
+			"command": 11,
+			"version": 2,
+			"origin": "serialize",
+			"hex": "630b01012c0000",
+			"class": "UserCodeCCExtendedUserCodeSet",
+			"input": {
+				"userCodes": [
+					{
+						"userId": 300,
+						"userIdStatus": 0
+					}
+				]
+			},
+			"fields": {
+				"userCodes": [
+					{
+						"userId": 300,
+						"userIdStatus": 0
+					}
+				]
+			}
+		},
+		{
+			"name": "user_code.extended_user_code_set/clear_all",
+			"cc": 99,
+			"command": 11,
+			"version": 2,
+			"origin": "serialize",
+			"hex": "630b0100000000",
+			"class": "UserCodeCCExtendedUserCodeSet",
+			"input": {
+				"userCodes": [
+					{
+						"userId": 0,
+						"userIdStatus": 0
+					}
+				]
+			},
+			"fields": {
+				"userCodes": [
+					{
+						"userId": 0,
+						"userIdStatus": 0
+					}
+				]
+			}
+		},
+		{
+			"name": "user_code.extended_user_code_set/set_and_clear_mixed",
+			"cc": 99,
+			"command": 11,
+			"version": 2,
+			"origin": "serialize",
+			"hex": "630b02000300000004010434343434",
+			"class": "UserCodeCCExtendedUserCodeSet",
+			"input": {
+				"userCodes": [
+					{
+						"userId": 3,
+						"userIdStatus": 0
+					},
+					{
+						"userId": 4,
+						"userIdStatus": 1,
+						"userCode": "4444"
+					}
+				]
+			},
+			"fields": {
+				"userCodes": [
+					{
+						"userId": 3,
+						"userIdStatus": 0
+					},
+					{
+						"userId": 4,
+						"userIdStatus": 1,
+						"userCode": "4444"
+					}
+				]
+			}
+		},
+		{
+			"name": "user_code.extended_user_code_set/raw_truncated_entry",
+			"cc": 99,
+			"command": 11,
+			"version": 2,
+			"origin": "raw",
+			"hex": "630b01000101043132",
+			"invalid": true,
+			"reason": "",
+			"fields": null
+		},
+		{
+			"name": "user_code.extended_user_code_get/report_more_false",
+			"cc": 99,
+			"command": 12,
+			"version": 2,
+			"origin": "serialize",
+			"hex": "630c000100",
+			"class": "UserCodeCCExtendedUserCodeGet",
+			"input": {
+				"userId": 1,
+				"reportMore": false
+			},
+			"fields": {
+				"userId": 1,
+				"reportMore": false
+			}
+		},
+		{
+			"name": "user_code.extended_user_code_get/report_more_true",
+			"cc": 99,
+			"command": 12,
+			"version": 2,
+			"origin": "serialize",
+			"hex": "630c000101",
+			"class": "UserCodeCCExtendedUserCodeGet",
+			"input": {
+				"userId": 1,
+				"reportMore": true
+			},
+			"fields": {
+				"userId": 1,
+				"reportMore": true
+			}
+		},
+		{
+			"name": "user_code.extended_user_code_get/user_id_300",
+			"cc": 99,
+			"command": 12,
+			"version": 2,
+			"origin": "serialize",
+			"hex": "630c012c01",
+			"class": "UserCodeCCExtendedUserCodeGet",
+			"input": {
+				"userId": 300,
+				"reportMore": true
+			},
+			"fields": {
+				"userId": 300,
+				"reportMore": true
+			}
+		},
+		{
+			"name": "user_code.extended_user_code_get/report_more_omitted",
+			"cc": 99,
+			"command": 12,
+			"version": 2,
+			"origin": "serialize",
+			"hex": "630c000200",
+			"class": "UserCodeCCExtendedUserCodeGet",
+			"input": {
+				"userId": 2
+			},
+			"fields": {
+				"userId": 2,
+				"reportMore": false
+			}
+		},
+		{
+			"name": "user_code.extended_user_code_report/one_entry_last",
+			"cc": 99,
+			"command": 13,
+			"version": 2,
+			"origin": "serialize",
+			"hex": "630d0100010104313233340000",
+			"class": "UserCodeCCExtendedUserCodeReport",
+			"input": {
+				"userCodes": [
+					{
+						"userId": 1,
+						"userIdStatus": 1,
+						"userCode": "1234"
+					}
+				],
+				"nextUserId": 0
+			},
+			"fields": {
+				"userCodes": [
+					{
+						"userId": 1,
+						"userIdStatus": 1,
+						"userCode": "1234"
+					}
+				],
+				"nextUserId": 0
+			}
+		},
+		{
+			"name": "user_code.extended_user_code_report/one_entry_next_2",
+			"cc": 99,
+			"command": 13,
+			"version": 2,
+			"origin": "serialize",
+			"hex": "630d0100010104313233340002",
+			"class": "UserCodeCCExtendedUserCodeReport",
+			"input": {
+				"userCodes": [
+					{
+						"userId": 1,
+						"userIdStatus": 1,
+						"userCode": "1234"
+					}
+				],
+				"nextUserId": 2
+			},
+			"fields": {
+				"userCodes": [
+					{
+						"userId": 1,
+						"userIdStatus": 1,
+						"userCode": "1234"
+					}
+				],
+				"nextUserId": 2
+			}
+		},
+		{
+			"name": "user_code.extended_user_code_report/available_entry",
+			"cc": 99,
+			"command": 13,
+			"version": 2,
+			"origin": "serialize",
+			"hex": "630d0100090000000c",
+			"class": "UserCodeCCExtendedUserCodeReport",
+			"input": {
+				"userCodes": [
+					{
+						"userId": 9,
+						"userIdStatus": 0,
+						"userCode": ""
+					}
+				],
+				"nextUserId": 12
+			},
+			"fields": {
+				"userCodes": [
+					{
+						"userId": 9,
+						"userIdStatus": 0,
+						"userCode": ""
+					}
+				],
+				"nextUserId": 12
+			}
+		},
+		{
+			"name": "user_code.extended_user_code_report/three_entries_next_300",
+			"cc": 99,
+			"command": 13,
+			"version": 2,
+			"origin": "serialize",
+			"hex": "630d03000101043132333400020206353637383930012b040a30313233343536373839012c",
+			"class": "UserCodeCCExtendedUserCodeReport",
+			"input": {
+				"userCodes": [
+					{
+						"userId": 1,
+						"userIdStatus": 1,
+						"userCode": "1234"
+					},
+					{
+						"userId": 2,
+						"userIdStatus": 2,
+						"userCode": "567890"
+					},
+					{
+						"userId": 299,
+						"userIdStatus": 4,
+						"userCode": "0123456789"
+					}
+				],
+				"nextUserId": 300
+			},
+			"fields": {
+				"userCodes": [
+					{
+						"userId": 1,
+						"userIdStatus": 1,
+						"userCode": "1234"
+					},
+					{
+						"userId": 2,
+						"userIdStatus": 2,
+						"userCode": "567890"
+					},
+					{
+						"userId": 299,
+						"userIdStatus": 4,
+						"userCode": "0123456789"
+					}
+				],
+				"nextUserId": 300
+			}
+		},
+		{
+			"name": "user_code.extended_user_code_report/status_not_available",
+			"cc": 99,
+			"command": 13,
+			"version": 2,
+			"origin": "serialize",
+			"hex": "630d0101f4fe000000",
+			"class": "UserCodeCCExtendedUserCodeReport",
+			"input": {
+				"userCodes": [
+					{
+						"userId": 500,
+						"userIdStatus": 254,
+						"userCode": ""
+					}
+				],
+				"nextUserId": 0
+			},
+			"fields": {
+				"userCodes": [
+					{
+						"userId": 500,
+						"userIdStatus": 254,
+						"userCode": ""
+					}
+				],
+				"nextUserId": 0
+			}
+		},
+		{
+			"name": "user_code.extended_user_code_report/no_entries",
+			"cc": 99,
+			"command": 13,
+			"version": 2,
+			"origin": "serialize",
+			"hex": "630d000000",
+			"class": "UserCodeCCExtendedUserCodeReport",
+			"input": {
+				"userCodes": [],
+				"nextUserId": 0
+			},
+			"fields": {
+				"userCodes": [],
+				"nextUserId": 0
+			}
+		},
+		{
+			"name": "user_code.extended_user_code_report/raw_missing_next_user_id",
+			"cc": 99,
+			"command": 13,
+			"version": 2,
+			"origin": "raw",
+			"hex": "630d010001010431323334",
+			"invalid": true,
+			"reason": "",
+			"fields": null
+		},
+		{
+			"name": "user_code.admin_code_set/6_digits",
+			"cc": 99,
+			"command": 14,
+			"version": 2,
+			"origin": "serialize",
+			"hex": "630e06313233343536",
+			"class": "UserCodeCCAdminCodeSet",
+			"input": {
+				"adminCode": "123456"
+			},
+			"fields": {
+				"adminCode": "123456"
+			}
+		},
+		{
+			"name": "user_code.admin_code_set/4_digits",
+			"cc": 99,
+			"command": 14,
+			"version": 2,
+			"origin": "serialize",
+			"hex": "630e0430303030",
+			"class": "UserCodeCCAdminCodeSet",
+			"input": {
+				"adminCode": "0000"
+			},
+			"fields": {
+				"adminCode": "0000"
+			}
+		},
+		{
+			"name": "user_code.admin_code_set/10_digits",
+			"cc": 99,
+			"command": 14,
+			"version": 2,
+			"origin": "serialize",
+			"hex": "630e0a39383736353433323130",
+			"class": "UserCodeCCAdminCodeSet",
+			"input": {
+				"adminCode": "9876543210"
+			},
+			"fields": {
+				"adminCode": "9876543210"
+			}
+		},
+		{
+			"name": "user_code.admin_code_set/deactivate_empty",
+			"cc": 99,
+			"command": 14,
+			"version": 2,
+			"origin": "serialize",
+			"hex": "630e00",
+			"class": "UserCodeCCAdminCodeSet",
+			"input": {
+				"adminCode": ""
+			},
+			"fields": {
+				"adminCode": ""
+			}
+		},
+		{
+			"name": "user_code.admin_code_get/basic",
+			"cc": 99,
+			"command": 15,
+			"version": 2,
+			"origin": "serialize",
+			"hex": "630f",
+			"class": "UserCodeCCAdminCodeGet",
+			"input": {},
+			"fields": {}
+		},
+		{
+			"name": "user_code.admin_code_report/6_digits",
+			"cc": 99,
+			"command": 16,
+			"version": 2,
+			"origin": "serialize",
+			"hex": "631006313233343536",
+			"class": "UserCodeCCAdminCodeReport",
+			"input": {
+				"adminCode": "123456"
+			},
+			"fields": {
+				"adminCode": "123456"
+			}
+		},
+		{
+			"name": "user_code.admin_code_report/empty",
+			"cc": 99,
+			"command": 16,
+			"version": 2,
+			"origin": "serialize",
+			"hex": "631000",
+			"class": "UserCodeCCAdminCodeReport",
+			"input": {
+				"adminCode": ""
+			},
+			"fields": {
+				"adminCode": ""
+			}
+		},
+		{
+			"name": "user_code.admin_code_report/raw_length_exceeds_payload",
+			"cc": 99,
+			"command": 16,
+			"version": 2,
+			"origin": "raw",
+			"hex": "63100631323334",
+			"invalid": true,
+			"reason": "",
+			"fields": null
+		},
+		{
+			"name": "user_code.user_code_checksum_get/basic",
+			"cc": 99,
+			"command": 17,
+			"version": 2,
+			"origin": "serialize",
+			"hex": "6311",
+			"class": "UserCodeCCUserCodeChecksumGet",
+			"input": {},
+			"fields": {}
+		},
+		{
+			"name": "user_code.user_code_checksum_report/zero",
+			"cc": 99,
+			"command": 18,
+			"version": 2,
+			"origin": "serialize",
+			"hex": "63120000",
+			"class": "UserCodeCCUserCodeChecksumReport",
+			"input": {
+				"userCodeChecksum": 0
+			},
+			"fields": {
+				"userCodeChecksum": 0
+			}
+		},
+		{
+			"name": "user_code.user_code_checksum_report/ea_ad",
+			"cc": 99,
+			"command": 18,
+			"version": 2,
+			"origin": "serialize",
+			"hex": "6312eaad",
+			"class": "UserCodeCCUserCodeChecksumReport",
+			"input": {
+				"userCodeChecksum": 60077
+			},
+			"fields": {
+				"userCodeChecksum": 60077
+			}
+		},
+		{
+			"name": "user_code.user_code_checksum_report/ffff",
+			"cc": 99,
+			"command": 18,
+			"version": 2,
+			"origin": "serialize",
+			"hex": "6312ffff",
+			"class": "UserCodeCCUserCodeChecksumReport",
+			"input": {
+				"userCodeChecksum": 65535
+			},
+			"fields": {
+				"userCodeChecksum": 65535
+			}
+		},
+		{
+			"name": "battery.get/basic",
+			"cc": 128,
+			"command": 2,
+			"version": 1,
+			"origin": "serialize",
+			"hex": "8002",
+			"class": "BatteryCCGet",
+			"input": {},
+			"fields": {}
+		},
+		{
+			"name": "battery.report/v1_level_0",
+			"cc": 128,
+			"command": 3,
+			"version": 1,
+			"origin": "serialize",
+			"hex": "800300",
+			"class": "BatteryCCReport",
+			"input": {
+				"level": 0
+			},
+			"fields": {
+				"level": 0
+			}
+		},
+		{
+			"name": "battery.report/v1_level_1",
+			"cc": 128,
+			"command": 3,
+			"version": 1,
+			"origin": "serialize",
+			"hex": "800301",
+			"class": "BatteryCCReport",
+			"input": {
+				"level": 1
+			},
+			"fields": {
+				"level": 1
+			}
+		},
+		{
+			"name": "battery.report/v1_level_50",
+			"cc": 128,
+			"command": 3,
+			"version": 1,
+			"origin": "serialize",
+			"hex": "800332",
+			"class": "BatteryCCReport",
+			"input": {
+				"level": 50
+			},
+			"fields": {
+				"level": 50
+			}
+		},
+		{
+			"name": "battery.report/v1_level_99",
+			"cc": 128,
+			"command": 3,
+			"version": 1,
+			"origin": "serialize",
+			"hex": "800363",
+			"class": "BatteryCCReport",
+			"input": {
+				"level": 99
+			},
+			"fields": {
+				"level": 99
+			}
+		},
+		{
+			"name": "battery.report/v1_level_100",
+			"cc": 128,
+			"command": 3,
+			"version": 1,
+			"origin": "serialize",
+			"hex": "800364",
+			"class": "BatteryCCReport",
+			"input": {
+				"level": 100
+			},
+			"fields": {
+				"level": 100
+			}
+		},
+		{
+			"name": "battery.report/v1_low_warning",
+			"cc": 128,
+			"command": 3,
+			"version": 1,
+			"origin": "serialize",
+			"hex": "8003ff",
+			"class": "BatteryCCReport",
+			"input": {
+				"level": "low"
+			},
+			"fields": {
+				"level": 255
+			}
+		},
+		{
+			"name": "battery.report/raw_v1_level_101_invalid",
+			"cc": 128,
+			"command": 3,
+			"version": 1,
+			"origin": "raw",
+			"hex": "800365",
+			"invalid": true,
+			"reason": "Invalid battery level 101",
+			"fields": null
+		},
+		{
+			"name": "battery.report/raw_v1_level_254_invalid",
+			"cc": 128,
+			"command": 3,
+			"version": 1,
+			"origin": "raw",
+			"hex": "8003fe",
+			"invalid": true,
+			"reason": "Invalid battery level 254",
+			"fields": null
+		},
+		{
+			"name": "battery.report/raw_v1_one_trailing_byte",
+			"cc": 128,
+			"command": 3,
+			"version": 1,
+			"origin": "raw",
+			"hex": "80033200",
+			"class": "BatteryCCReport",
+			"fields": {
+				"level": 50
+			}
+		},
+		{
+			"name": "battery.report/raw_empty_invalid",
+			"cc": 128,
+			"command": 3,
+			"version": 1,
+			"origin": "raw",
+			"hex": "8003",
+			"invalid": true,
+			"reason": "",
+			"fields": null
+		},
+		{
+			"name": "battery.report/v2_discharging_plain",
+			"cc": 128,
+			"command": 3,
+			"version": 2,
+			"origin": "serialize",
+			"hex": "8003500000",
+			"class": "BatteryCCReport",
+			"input": {
+				"level": 80,
+				"chargingStatus": 0,
+				"rechargeable": false,
+				"backup": false,
+				"overheating": false,
+				"lowFluid": false,
+				"rechargeOrReplace": 0,
+				"disconnected": false
+			},
+			"fields": {
+				"level": 80,
+				"chargingStatus": 0,
+				"rechargeable": false,
+				"backup": false,
+				"overheating": false,
+				"lowFluid": false,
+				"rechargeOrReplace": 0,
+				"disconnected": false,
+				"lowTemperatureStatus": false
+			}
+		},
+		{
+			"name": "battery.report/v2_charging_rechargeable",
+			"cc": 128,
+			"command": 3,
+			"version": 2,
+			"origin": "serialize",
+			"hex": "80032d6000",
+			"class": "BatteryCCReport",
+			"input": {
+				"level": 45,
+				"chargingStatus": 1,
+				"rechargeable": true,
+				"backup": false,
+				"overheating": false,
+				"lowFluid": false,
+				"rechargeOrReplace": 0,
+				"disconnected": false
+			},
+			"fields": {
+				"level": 45,
+				"chargingStatus": 1,
+				"rechargeable": true,
+				"backup": false,
+				"overheating": false,
+				"lowFluid": false,
+				"rechargeOrReplace": 0,
+				"disconnected": false,
+				"lowTemperatureStatus": false
+			}
+		},
+		{
+			"name": "battery.report/v2_maintaining_backup",
+			"cc": 128,
+			"command": 3,
+			"version": 2,
+			"origin": "serialize",
+			"hex": "800364b000",
+			"class": "BatteryCCReport",
+			"input": {
+				"level": 100,
+				"chargingStatus": 2,
+				"rechargeable": true,
+				"backup": true,
+				"overheating": false,
+				"lowFluid": false,
+				"rechargeOrReplace": 0,
+				"disconnected": false
+			},
+			"fields": {
+				"level": 100,
+				"chargingStatus": 2,
+				"rechargeable": true,
+				"backup": true,
+				"overheating": false,
+				"lowFluid": false,
+				"rechargeOrReplace": 0,
+				"disconnected": false,
+				"lowTemperatureStatus": false
+			}
+		},
+		{
+			"name": "battery.report/v2_overheating_low_fluid",
+			"cc": 128,
+			"command": 3,
+			"version": 2,
+			"origin": "serialize",
+			"hex": "80033c0c00",
+			"class": "BatteryCCReport",
+			"input": {
+				"level": 60,
+				"chargingStatus": 0,
+				"rechargeable": false,
+				"backup": false,
+				"overheating": true,
+				"lowFluid": true,
+				"rechargeOrReplace": 0,
+				"disconnected": false
+			},
+			"fields": {
+				"level": 60,
+				"chargingStatus": 0,
+				"rechargeable": false,
+				"backup": false,
+				"overheating": true,
+				"lowFluid": true,
+				"rechargeOrReplace": 0,
+				"disconnected": false,
+				"lowTemperatureStatus": false
+			}
+		},
+		{
+			"name": "battery.report/v2_replace_soon",
+			"cc": 128,
+			"command": 3,
+			"version": 2,
+			"origin": "serialize",
+			"hex": "80030f0100",
+			"class": "BatteryCCReport",
+			"input": {
+				"level": 15,
+				"chargingStatus": 0,
+				"rechargeable": false,
+				"backup": false,
+				"overheating": false,
+				"lowFluid": false,
+				"rechargeOrReplace": 1,
+				"disconnected": false
+			},
+			"fields": {
+				"level": 15,
+				"chargingStatus": 0,
+				"rechargeable": false,
+				"backup": false,
+				"overheating": false,
+				"lowFluid": false,
+				"rechargeOrReplace": 1,
+				"disconnected": false,
+				"lowTemperatureStatus": false
+			}
+		},
+		{
+			"name": "battery.report/v2_replace_now",
+			"cc": 128,
+			"command": 3,
+			"version": 2,
+			"origin": "serialize",
+			"hex": "8003030200",
+			"class": "BatteryCCReport",
+			"input": {
+				"level": 3,
+				"chargingStatus": 0,
+				"rechargeable": false,
+				"backup": false,
+				"overheating": false,
+				"lowFluid": false,
+				"rechargeOrReplace": 2,
+				"disconnected": false
+			},
+			"fields": {
+				"level": 3,
+				"chargingStatus": 0,
+				"rechargeable": false,
+				"backup": false,
+				"overheating": false,
+				"lowFluid": false,
+				"rechargeOrReplace": 2,
+				"disconnected": false,
+				"lowTemperatureStatus": false
+			}
+		},
+		{
+			"name": "battery.report/v2_low_warning",
+			"cc": 128,
+			"command": 3,
+			"version": 2,
+			"origin": "serialize",
+			"hex": "8003ff0200",
+			"class": "BatteryCCReport",
+			"input": {
+				"level": "low",
+				"chargingStatus": 0,
+				"rechargeable": false,
+				"backup": false,
+				"overheating": false,
+				"lowFluid": false,
+				"rechargeOrReplace": 2,
+				"disconnected": false
+			},
+			"fields": {
+				"level": 255,
+				"chargingStatus": 0,
+				"rechargeable": false,
+				"backup": false,
+				"overheating": false,
+				"lowFluid": false,
+				"rechargeOrReplace": 2,
+				"disconnected": false,
+				"lowTemperatureStatus": false
+			}
+		},
+		{
+			"name": "battery.report/v2_disconnected_forces_level_0",
+			"cc": 128,
+			"command": 3,
+			"version": 2,
+			"origin": "serialize",
+			"hex": "8003000001",
+			"class": "BatteryCCReport",
+			"input": {
+				"level": 77,
+				"chargingStatus": 0,
+				"rechargeable": false,
+				"backup": false,
+				"overheating": false,
+				"lowFluid": false,
+				"rechargeOrReplace": 0,
+				"disconnected": true
+			},
+			"fields": {
+				"level": 0,
+				"chargingStatus": 0,
+				"rechargeable": false,
+				"backup": false,
+				"overheating": false,
+				"lowFluid": false,
+				"rechargeOrReplace": 0,
+				"disconnected": true,
+				"lowTemperatureStatus": false
+			}
+		},
+		{
+			"name": "battery.report/v3_low_temperature",
+			"cc": 128,
+			"command": 3,
+			"version": 3,
+			"origin": "serialize",
+			"hex": "8003370002",
+			"class": "BatteryCCReport",
+			"input": {
+				"level": 55,
+				"chargingStatus": 0,
+				"rechargeable": false,
+				"backup": false,
+				"overheating": false,
+				"lowFluid": false,
+				"rechargeOrReplace": 0,
+				"disconnected": false,
+				"lowTemperatureStatus": true
+			},
+			"fields": {
+				"level": 55,
+				"chargingStatus": 0,
+				"rechargeable": false,
+				"backup": false,
+				"overheating": false,
+				"lowFluid": false,
+				"rechargeOrReplace": 0,
+				"disconnected": false,
+				"lowTemperatureStatus": true
+			}
+		},
+		{
+			"name": "battery.report/v3_all_flags",
+			"cc": 128,
+			"command": 3,
+			"version": 3,
+			"origin": "serialize",
+			"hex": "8003147e02",
+			"class": "BatteryCCReport",
+			"input": {
+				"level": 20,
+				"chargingStatus": 1,
+				"rechargeable": true,
+				"backup": true,
+				"overheating": true,
+				"lowFluid": true,
+				"rechargeOrReplace": 2,
+				"disconnected": false,
+				"lowTemperatureStatus": true
+			},
+			"fields": {
+				"level": 20,
+				"chargingStatus": 1,
+				"rechargeable": true,
+				"backup": true,
+				"overheating": true,
+				"lowFluid": true,
+				"rechargeOrReplace": 2,
+				"disconnected": false,
+				"lowTemperatureStatus": true
+			}
+		},
+		{
+			"name": "battery.report/raw_v2_replace_bits_both_set",
+			"cc": 128,
+			"command": 3,
+			"version": 2,
+			"origin": "raw",
+			"hex": "80030a0300",
+			"class": "BatteryCCReport",
+			"fields": {
+				"level": 10,
+				"chargingStatus": 0,
+				"rechargeable": false,
+				"backup": false,
+				"overheating": false,
+				"lowFluid": false,
+				"rechargeOrReplace": 2,
+				"disconnected": false,
+				"lowTemperatureStatus": false
+			}
+		},
+		{
+			"name": "battery.report/raw_v2_charging_status_3_reserved",
+			"cc": 128,
+			"command": 3,
+			"version": 2,
+			"origin": "raw",
+			"hex": "80030ac000",
+			"class": "BatteryCCReport",
+			"fields": {
+				"level": 10,
+				"chargingStatus": 3,
+				"rechargeable": false,
+				"backup": false,
+				"overheating": false,
+				"lowFluid": false,
+				"rechargeOrReplace": 0,
+				"disconnected": false,
+				"lowTemperatureStatus": false
+			}
+		},
+		{
+			"name": "notification.report/access_control_0x01_manual_lock",
+			"cc": 113,
+			"command": 5,
+			"version": 8,
+			"origin": "serialize",
+			"hex": "7105000000ff060100",
+			"class": "NotificationCCReport",
+			"input": {
+				"notificationType": 6,
+				"notificationEvent": 1
+			},
+			"fields": {
+				"alarmType": 0,
+				"alarmLevel": 0,
+				"notificationType": 6,
+				"notificationStatus": 255,
+				"notificationEvent": 1
+			}
+		},
+		{
+			"name": "notification.report/access_control_0x02_manual_unlock",
+			"cc": 113,
+			"command": 5,
+			"version": 8,
+			"origin": "serialize",
+			"hex": "7105000000ff060200",
+			"class": "NotificationCCReport",
+			"input": {
+				"notificationType": 6,
+				"notificationEvent": 2
+			},
+			"fields": {
+				"alarmType": 0,
+				"alarmLevel": 0,
+				"notificationType": 6,
+				"notificationStatus": 255,
+				"notificationEvent": 2
+			}
+		},
+		{
+			"name": "notification.report/access_control_0x03_rf_lock",
+			"cc": 113,
+			"command": 5,
+			"version": 8,
+			"origin": "serialize",
+			"hex": "7105000000ff060300",
+			"class": "NotificationCCReport",
+			"input": {
+				"notificationType": 6,
+				"notificationEvent": 3
+			},
+			"fields": {
+				"alarmType": 0,
+				"alarmLevel": 0,
+				"notificationType": 6,
+				"notificationStatus": 255,
+				"notificationEvent": 3
+			}
+		},
+		{
+			"name": "notification.report/access_control_0x04_rf_unlock",
+			"cc": 113,
+			"command": 5,
+			"version": 8,
+			"origin": "serialize",
+			"hex": "7105000000ff060400",
+			"class": "NotificationCCReport",
+			"input": {
+				"notificationType": 6,
+				"notificationEvent": 4
+			},
+			"fields": {
+				"alarmType": 0,
+				"alarmLevel": 0,
+				"notificationType": 6,
+				"notificationStatus": 255,
+				"notificationEvent": 4
+			}
+		},
+		{
+			"name": "notification.report/access_control_0x05_keypad_lock_no_param",
+			"cc": 113,
+			"command": 5,
+			"version": 8,
+			"origin": "serialize",
+			"hex": "7105000000ff060500",
+			"class": "NotificationCCReport",
+			"input": {
+				"notificationType": 6,
+				"notificationEvent": 5
+			},
+			"fields": {
+				"alarmType": 0,
+				"alarmLevel": 0,
+				"notificationType": 6,
+				"notificationStatus": 255,
+				"notificationEvent": 5
+			}
+		},
+		{
+			"name": "notification.report/access_control_0x05_keypad_lock_user_id_byte",
+			"cc": 113,
+			"command": 5,
+			"version": 8,
+			"origin": "serialize",
+			"hex": "7105000000ff06050103",
+			"class": "NotificationCCReport",
+			"input": {
+				"notificationType": 6,
+				"notificationEvent": 5,
+				"eventParameters": "03"
+			},
+			"fields": {
+				"alarmType": 0,
+				"alarmLevel": 0,
+				"notificationType": 6,
+				"notificationStatus": 255,
+				"notificationEvent": 5,
+				"eventParameters": "03",
+				"eventParametersParsed": {
+					"userId": 3
+				}
+			}
+		},
+		{
+			"name": "notification.report/access_control_0x05_keypad_lock_user_code_report",
+			"cc": 113,
+			"command": 5,
+			"version": 8,
+			"origin": "serialize",
+			"hex": "7105000000ff0605086303030131323334",
+			"class": "NotificationCCReport",
+			"input": {
+				"notificationType": 6,
+				"notificationEvent": 5,
+				"eventParameters": "6303030131323334"
+			},
+			"fields": {
+				"alarmType": 0,
+				"alarmLevel": 0,
+				"notificationType": 6,
+				"notificationStatus": 255,
+				"notificationEvent": 5,
+				"eventParameters": "6303030131323334",
+				"eventParametersParsed": {
+					"userId": 3
+				}
+			}
+		},
+		{
+			"name": "notification.report/access_control_0x06_keypad_unlock_no_param",
+			"cc": 113,
+			"command": 5,
+			"version": 8,
+			"origin": "serialize",
+			"hex": "7105000000ff060600",
+			"class": "NotificationCCReport",
+			"input": {
+				"notificationType": 6,
+				"notificationEvent": 6
+			},
+			"fields": {
+				"alarmType": 0,
+				"alarmLevel": 0,
+				"notificationType": 6,
+				"notificationStatus": 255,
+				"notificationEvent": 6
+			}
+		},
+		{
+			"name": "notification.report/access_control_0x06_keypad_unlock_user_id_byte",
+			"cc": 113,
+			"command": 5,
+			"version": 8,
+			"origin": "serialize",
+			"hex": "7105000000ff06060107",
+			"class": "NotificationCCReport",
+			"input": {
+				"notificationType": 6,
+				"notificationEvent": 6,
+				"eventParameters": "07"
+			},
+			"fields": {
+				"alarmType": 0,
+				"alarmLevel": 0,
+				"notificationType": 6,
+				"notificationStatus": 255,
+				"notificationEvent": 6,
+				"eventParameters": "07",
+				"eventParametersParsed": {
+					"userId": 7
+				}
+			}
+		},
+		{
+			"name": "notification.report/access_control_0x06_keypad_unlock_user_id_byte_255",
+			"cc": 113,
+			"command": 5,
+			"version": 8,
+			"origin": "serialize",
+			"hex": "7105000000ff060601ff",
+			"class": "NotificationCCReport",
+			"input": {
+				"notificationType": 6,
+				"notificationEvent": 6,
+				"eventParameters": "ff"
+			},
+			"fields": {
+				"alarmType": 0,
+				"alarmLevel": 0,
+				"notificationType": 6,
+				"notificationStatus": 255,
+				"notificationEvent": 6,
+				"eventParameters": "ff",
+				"eventParametersParsed": {
+					"userId": 255
+				}
+			}
+		},
+		{
+			"name": "notification.report/access_control_0x06_keypad_unlock_user_code_report",
+			"cc": 113,
+			"command": 5,
+			"version": 8,
+			"origin": "serialize",
+			"hex": "7105000000ff06060a63030701313233343536",
+			"class": "NotificationCCReport",
+			"input": {
+				"notificationType": 6,
+				"notificationEvent": 6,
+				"eventParameters": "63030701313233343536"
+			},
+			"fields": {
+				"alarmType": 0,
+				"alarmLevel": 0,
+				"notificationType": 6,
+				"notificationStatus": 255,
+				"notificationEvent": 6,
+				"eventParameters": "63030701313233343536",
+				"eventParametersParsed": {
+					"userId": 7
+				}
+			}
+		},
+		{
+			"name": "notification.report/access_control_0x06_keypad_unlock_user_code_report_10_digits",
+			"cc": 113,
+			"command": 5,
+			"version": 8,
+			"origin": "serialize",
+			"hex": "7105000000ff06060e6303140130313233343536373839",
+			"class": "NotificationCCReport",
+			"input": {
+				"notificationType": 6,
+				"notificationEvent": 6,
+				"eventParameters": "6303140130313233343536373839"
+			},
+			"fields": {
+				"alarmType": 0,
+				"alarmLevel": 0,
+				"notificationType": 6,
+				"notificationStatus": 255,
+				"notificationEvent": 6,
+				"eventParameters": "6303140130313233343536373839",
+				"eventParametersParsed": {
+					"userId": 20
+				}
+			}
+		},
+		{
+			"name": "notification.report/access_control_0x06_keypad_unlock_user_code_report_truncated",
+			"cc": 113,
+			"command": 5,
+			"version": 8,
+			"origin": "serialize",
+			"hex": "7105000000ff060603630307",
+			"class": "NotificationCCReport",
+			"input": {
+				"notificationType": 6,
+				"notificationEvent": 6,
+				"eventParameters": "630307"
+			},
+			"fields": {
+				"alarmType": 0,
+				"alarmLevel": 0,
+				"notificationType": 6,
+				"notificationStatus": 255,
+				"notificationEvent": 6,
+				"eventParameters": "630307",
+				"eventParametersParsed": {
+					"userId": 7
+				}
+			}
+		},
+		{
+			"name": "notification.report/access_control_0x06_keypad_unlock_user_code_report_id_status_only",
+			"cc": 113,
+			"command": 5,
+			"version": 8,
+			"origin": "serialize",
+			"hex": "7105000000ff06060463030701",
+			"class": "NotificationCCReport",
+			"input": {
+				"notificationType": 6,
+				"notificationEvent": 6,
+				"eventParameters": "63030701"
+			},
+			"fields": {
+				"alarmType": 0,
+				"alarmLevel": 0,
+				"notificationType": 6,
+				"notificationStatus": 255,
+				"notificationEvent": 6,
+				"eventParameters": "63030701",
+				"eventParametersParsed": {
+					"userId": 7
+				}
+			}
+		},
+		{
+			"name": "notification.report/access_control_0x06_keypad_unlock_two_byte_param",
+			"cc": 113,
+			"command": 5,
+			"version": 8,
+			"origin": "serialize",
+			"hex": "7105000000ff0606020007",
+			"class": "NotificationCCReport",
+			"input": {
+				"notificationType": 6,
+				"notificationEvent": 6,
+				"eventParameters": "0007"
+			},
+			"fields": {
+				"alarmType": 0,
+				"alarmLevel": 0,
+				"notificationType": 6,
+				"notificationStatus": 255,
+				"notificationEvent": 6,
+				"eventParameters": "0007",
+				"eventParametersParsed": "0007",
+				"eventParametersParseLog": [
+					"Failed to parse Notification CC event parameters, ignoring them..."
+				]
+			}
+		},
+		{
+			"name": "notification.report/access_control_0x06_keypad_unlock_with_sequence_number",
+			"cc": 113,
+			"command": 5,
+			"version": 8,
+			"origin": "serialize",
+			"hex": "7105000000ff060681072a",
+			"class": "NotificationCCReport",
+			"input": {
+				"notificationType": 6,
+				"notificationEvent": 6,
+				"eventParameters": "07",
+				"sequenceNumber": 42
+			},
+			"fields": {
+				"alarmType": 0,
+				"alarmLevel": 0,
+				"notificationType": 6,
+				"notificationStatus": 255,
+				"notificationEvent": 6,
+				"eventParameters": "07",
+				"sequenceNumber": 42,
+				"eventParametersParsed": {
+					"userId": 7
+				}
+			}
+		},
+		{
+			"name": "notification.report/access_control_0x09_auto_lock",
+			"cc": 113,
+			"command": 5,
+			"version": 8,
+			"origin": "serialize",
+			"hex": "7105000000ff060900",
+			"class": "NotificationCCReport",
+			"input": {
+				"notificationType": 6,
+				"notificationEvent": 9
+			},
+			"fields": {
+				"alarmType": 0,
+				"alarmLevel": 0,
+				"notificationType": 6,
+				"notificationStatus": 255,
+				"notificationEvent": 9
+			}
+		},
+		{
+			"name": "notification.report/access_control_0x0b_lock_jammed",
+			"cc": 113,
+			"command": 5,
+			"version": 8,
+			"origin": "serialize",
+			"hex": "7105000000ff060b00",
+			"class": "NotificationCCReport",
+			"input": {
+				"notificationType": 6,
+				"notificationEvent": 11
+			},
+			"fields": {
+				"alarmType": 0,
+				"alarmLevel": 0,
+				"notificationType": 6,
+				"notificationStatus": 255,
+				"notificationEvent": 11
+			}
+		},
+		{
+			"name": "notification.report/access_control_0x0c_all_user_codes_deleted",
+			"cc": 113,
+			"command": 5,
+			"version": 8,
+			"origin": "serialize",
+			"hex": "7105000000ff060c00",
+			"class": "NotificationCCReport",
+			"input": {
+				"notificationType": 6,
+				"notificationEvent": 12
+			},
+			"fields": {
+				"alarmType": 0,
+				"alarmLevel": 0,
+				"notificationType": 6,
+				"notificationStatus": 255,
+				"notificationEvent": 12
+			}
+		},
+		{
+			"name": "notification.report/access_control_0x0d_single_user_code_deleted_user_id_byte",
+			"cc": 113,
+			"command": 5,
+			"version": 8,
+			"origin": "serialize",
+			"hex": "7105000000ff060d0105",
+			"class": "NotificationCCReport",
+			"input": {
+				"notificationType": 6,
+				"notificationEvent": 13,
+				"eventParameters": "05"
+			},
+			"fields": {
+				"alarmType": 0,
+				"alarmLevel": 0,
+				"notificationType": 6,
+				"notificationStatus": 255,
+				"notificationEvent": 13,
+				"eventParameters": "05",
+				"eventParametersParsed": {
+					"userId": 5
+				}
+			}
+		},
+		{
+			"name": "notification.report/access_control_0x0d_single_user_code_deleted_user_code_report",
+			"cc": 113,
+			"command": 5,
+			"version": 8,
+			"origin": "serialize",
+			"hex": "7105000000ff060d086303050000000000",
+			"class": "NotificationCCReport",
+			"input": {
+				"notificationType": 6,
+				"notificationEvent": 13,
+				"eventParameters": "6303050000000000"
+			},
+			"fields": {
+				"alarmType": 0,
+				"alarmLevel": 0,
+				"notificationType": 6,
+				"notificationStatus": 255,
+				"notificationEvent": 13,
+				"eventParameters": "6303050000000000",
+				"eventParametersParsed": {
+					"userId": 5
+				}
+			}
+		},
+		{
+			"name": "notification.report/access_control_0x0e_new_user_code_added_user_id_byte",
+			"cc": 113,
+			"command": 5,
+			"version": 8,
+			"origin": "serialize",
+			"hex": "7105000000ff060e0105",
+			"class": "NotificationCCReport",
+			"input": {
+				"notificationType": 6,
+				"notificationEvent": 14,
+				"eventParameters": "05"
+			},
+			"fields": {
+				"alarmType": 0,
+				"alarmLevel": 0,
+				"notificationType": 6,
+				"notificationStatus": 255,
+				"notificationEvent": 14,
+				"eventParameters": "05",
+				"eventParametersParsed": {
+					"userId": 5
+				}
+			}
+		},
+		{
+			"name": "notification.report/access_control_0x0e_new_user_code_added_user_code_report",
+			"cc": 113,
+			"command": 5,
+			"version": 8,
+			"origin": "serialize",
+			"hex": "7105000000ff060e086303050134333231",
+			"class": "NotificationCCReport",
+			"input": {
+				"notificationType": 6,
+				"notificationEvent": 14,
+				"eventParameters": "6303050134333231"
+			},
+			"fields": {
+				"alarmType": 0,
+				"alarmLevel": 0,
+				"notificationType": 6,
+				"notificationStatus": 255,
+				"notificationEvent": 14,
+				"eventParameters": "6303050134333231",
+				"eventParametersParsed": {
+					"userId": 5
+				}
+			}
+		},
+		{
+			"name": "notification.report/access_control_0x0f_duplicate_user_code_user_id_byte",
+			"cc": 113,
+			"command": 5,
+			"version": 8,
+			"origin": "serialize",
+			"hex": "7105000000ff060f0105",
+			"class": "NotificationCCReport",
+			"input": {
+				"notificationType": 6,
+				"notificationEvent": 15,
+				"eventParameters": "05"
+			},
+			"fields": {
+				"alarmType": 0,
+				"alarmLevel": 0,
+				"notificationType": 6,
+				"notificationStatus": 255,
+				"notificationEvent": 15,
+				"eventParameters": "05",
+				"eventParametersParsed": {
+					"userId": 5
+				}
+			}
+		},
+		{
+			"name": "notification.report/access_control_0x0f_duplicate_user_code_user_code_report",
+			"cc": 113,
+			"command": 5,
+			"version": 8,
+			"origin": "serialize",
+			"hex": "7105000000ff060f086303050134333231",
+			"class": "NotificationCCReport",
+			"input": {
+				"notificationType": 6,
+				"notificationEvent": 15,
+				"eventParameters": "6303050134333231"
+			},
+			"fields": {
+				"alarmType": 0,
+				"alarmLevel": 0,
+				"notificationType": 6,
+				"notificationStatus": 255,
+				"notificationEvent": 15,
+				"eventParameters": "6303050134333231",
+				"eventParametersParsed": {
+					"userId": 5
+				}
+			}
+		},
+		{
+			"name": "notification.report/access_control_0x10_keypad_temporary_disabled",
+			"cc": 113,
+			"command": 5,
+			"version": 8,
+			"origin": "serialize",
+			"hex": "7105000000ff061000",
+			"class": "NotificationCCReport",
+			"input": {
+				"notificationType": 6,
+				"notificationEvent": 16
+			},
+			"fields": {
+				"alarmType": 0,
+				"alarmLevel": 0,
+				"notificationType": 6,
+				"notificationStatus": 255,
+				"notificationEvent": 16
+			}
+		},
+		{
+			"name": "notification.report/access_control_0x21_lock_with_user_code_uid16",
+			"cc": 113,
+			"command": 5,
+			"version": 8,
+			"origin": "serialize",
+			"hex": "7105000000ff0621020007",
+			"class": "NotificationCCReport",
+			"input": {
+				"notificationType": 6,
+				"notificationEvent": 33,
+				"eventParameters": "0007"
+			},
+			"fields": {
+				"alarmType": 0,
+				"alarmLevel": 0,
+				"notificationType": 6,
+				"notificationStatus": 255,
+				"notificationEvent": 33,
+				"eventParameters": "0007",
+				"eventParametersParsed": {
+					"user ID": 7
+				}
+			}
+		},
+		{
+			"name": "notification.report/access_control_0x21_lock_with_user_code_uid8",
+			"cc": 113,
+			"command": 5,
+			"version": 8,
+			"origin": "serialize",
+			"hex": "7105000000ff06210107",
+			"class": "NotificationCCReport",
+			"input": {
+				"notificationType": 6,
+				"notificationEvent": 33,
+				"eventParameters": "07"
+			},
+			"fields": {
+				"alarmType": 0,
+				"alarmLevel": 0,
+				"notificationType": 6,
+				"notificationStatus": 255,
+				"notificationEvent": 33,
+				"eventParameters": "07",
+				"eventParametersParsed": {
+					"user ID": 7
+				}
+			}
+		},
+		{
+			"name": "notification.report/access_control_0x22_unlock_with_user_code_uid16",
+			"cc": 113,
+			"command": 5,
+			"version": 8,
+			"origin": "serialize",
+			"hex": "7105000000ff0622020007",
+			"class": "NotificationCCReport",
+			"input": {
+				"notificationType": 6,
+				"notificationEvent": 34,
+				"eventParameters": "0007"
+			},
+			"fields": {
+				"alarmType": 0,
+				"alarmLevel": 0,
+				"notificationType": 6,
+				"notificationStatus": 255,
+				"notificationEvent": 34,
+				"eventParameters": "0007",
+				"eventParametersParsed": {
+					"user ID": 7
+				}
+			}
+		},
+		{
+			"name": "notification.report/access_control_0x22_unlock_with_user_code_uid16_300",
+			"cc": 113,
+			"command": 5,
+			"version": 8,
+			"origin": "serialize",
+			"hex": "7105000000ff062202012c",
+			"class": "NotificationCCReport",
+			"input": {
+				"notificationType": 6,
+				"notificationEvent": 34,
+				"eventParameters": "012c"
+			},
+			"fields": {
+				"alarmType": 0,
+				"alarmLevel": 0,
+				"notificationType": 6,
+				"notificationStatus": 255,
+				"notificationEvent": 34,
+				"eventParameters": "012c",
+				"eventParametersParsed": {
+					"user ID": 300
+				}
+			}
+		},
+		{
+			"name": "notification.report/access_control_0x00_idle_lock_jammed",
+			"cc": 113,
+			"command": 5,
+			"version": 8,
+			"origin": "serialize",
+			"hex": "7105000000ff0600010b",
+			"class": "NotificationCCReport",
+			"input": {
+				"notificationType": 6,
+				"notificationEvent": 0,
+				"eventParameters": "0b"
+			},
+			"fields": {
+				"alarmType": 0,
+				"alarmLevel": 0,
+				"notificationType": 6,
+				"notificationStatus": 255,
+				"notificationEvent": 0,
+				"eventParameters": "0b",
+				"eventParametersParsed": "0b"
+			}
+		},
+		{
+			"name": "notification.report/access_control_0x00_idle_no_param",
+			"cc": 113,
+			"command": 5,
+			"version": 8,
+			"origin": "serialize",
+			"hex": "7105000000ff060000",
+			"class": "NotificationCCReport",
+			"input": {
+				"notificationType": 6,
+				"notificationEvent": 0
+			},
+			"fields": {
+				"alarmType": 0,
+				"alarmLevel": 0,
+				"notificationType": 6,
+				"notificationStatus": 255,
+				"notificationEvent": 0
+			}
+		},
+		{
+			"name": "notification.report/access_control_0xfe_unknown_event",
+			"cc": 113,
+			"command": 5,
+			"version": 8,
+			"origin": "serialize",
+			"hex": "7105000000ff06fe00",
+			"class": "NotificationCCReport",
+			"input": {
+				"notificationType": 6,
+				"notificationEvent": 254
+			},
+			"fields": {
+				"alarmType": 0,
+				"alarmLevel": 0,
+				"notificationType": 6,
+				"notificationStatus": 255,
+				"notificationEvent": 254
+			}
+		},
+		{
+			"name": "notification.report/home_security_0x03_tamper_cover_removed",
+			"cc": 113,
+			"command": 5,
+			"version": 8,
+			"origin": "serialize",
+			"hex": "7105000000ff070300",
+			"class": "NotificationCCReport",
+			"input": {
+				"notificationType": 7,
+				"notificationEvent": 3
+			},
+			"fields": {
+				"alarmType": 0,
+				"alarmLevel": 0,
+				"notificationType": 7,
+				"notificationStatus": 255,
+				"notificationEvent": 3
+			}
+		},
+		{
+			"name": "notification.report/home_security_0x00_idle_tamper",
+			"cc": 113,
+			"command": 5,
+			"version": 8,
+			"origin": "serialize",
+			"hex": "7105000000ff07000103",
+			"class": "NotificationCCReport",
+			"input": {
+				"notificationType": 7,
+				"notificationEvent": 0,
+				"eventParameters": "03"
+			},
+			"fields": {
+				"alarmType": 0,
+				"alarmLevel": 0,
+				"notificationType": 7,
+				"notificationStatus": 255,
+				"notificationEvent": 0,
+				"eventParameters": "03",
+				"eventParametersParsed": "03"
+			}
+		},
+		{
+			"name": "notification.report/power_management_0x0a_replace_battery_soon",
+			"cc": 113,
+			"command": 5,
+			"version": 8,
+			"origin": "serialize",
+			"hex": "7105000000ff080a00",
+			"class": "NotificationCCReport",
+			"input": {
+				"notificationType": 8,
+				"notificationEvent": 10
+			},
+			"fields": {
+				"alarmType": 0,
+				"alarmLevel": 0,
+				"notificationType": 8,
+				"notificationStatus": 255,
+				"notificationEvent": 10
+			}
+		},
+		{
+			"name": "notification.report/v1_alarm_type_level",
+			"cc": 113,
+			"command": 5,
+			"version": 1,
+			"origin": "serialize",
+			"hex": "71051501",
+			"class": "NotificationCCReport",
+			"input": {
+				"alarmType": 21,
+				"alarmLevel": 1
+			},
+			"fields": {
+				"alarmType": 21,
+				"alarmLevel": 1
+			}
+		},
+		{
+			"name": "notification.report/v1_alarm_0x13_keypad_unlock_user_2",
+			"cc": 113,
+			"command": 5,
+			"version": 1,
+			"origin": "serialize",
+			"hex": "71051302",
+			"class": "NotificationCCReport",
+			"input": {
+				"alarmType": 19,
+				"alarmLevel": 2
+			},
+			"fields": {
+				"alarmType": 19,
+				"alarmLevel": 2
+			}
+		},
+		{
+			"name": "notification.report/raw_v2_with_alarm_bytes_and_keypad_unlock",
+			"cc": 113,
+			"command": 5,
+			"version": 4,
+			"origin": "raw",
+			"hex": "7105130200ff06060102",
+			"class": "NotificationCCReport",
+			"fields": {
+				"alarmType": 19,
+				"alarmLevel": 2,
+				"notificationType": 6,
+				"notificationStatus": 255,
+				"notificationEvent": 6,
+				"eventParameters": "02",
+				"eventParametersParsed": {
+					"userId": 2
+				}
+			}
+		},
+		{
+			"name": "notification.report/raw_status_00_disabled",
+			"cc": 113,
+			"command": 5,
+			"version": 8,
+			"origin": "raw",
+			"hex": "710500000000060100",
+			"class": "NotificationCCReport",
+			"fields": {
+				"alarmType": 0,
+				"alarmLevel": 0,
+				"notificationType": 6,
+				"notificationStatus": 0,
+				"notificationEvent": 1
+			}
+		},
+		{
+			"name": "notification.report/raw_six_byte_payload_reads_as_v1",
+			"cc": 113,
+			"command": 5,
+			"version": 8,
+			"origin": "raw",
+			"hex": "7105000000ff0601",
+			"class": "NotificationCCReport",
+			"fields": {
+				"alarmType": 0,
+				"alarmLevel": 0
+			}
+		},
+		{
+			"name": "notification.report/raw_param_length_exceeds_payload",
+			"cc": 113,
+			"command": 5,
+			"version": 8,
+			"origin": "raw",
+			"hex": "7105000000ff06060307",
+			"invalid": true,
+			"reason": "",
+			"fields": null
+		},
+		{
+			"name": "notification.report/raw_sequence_flag_without_byte",
+			"cc": 113,
+			"command": 5,
+			"version": 8,
+			"origin": "raw",
+			"hex": "7105000000ff06068107",
+			"invalid": true,
+			"reason": "",
+			"fields": null
+		},
+		{
+			"name": "notification.report/raw_sequence_number_no_params",
+			"cc": 113,
+			"command": 5,
+			"version": 8,
+			"origin": "raw",
+			"hex": "7105000000ff06018011",
+			"class": "NotificationCCReport",
+			"fields": {
+				"alarmType": 0,
+				"alarmLevel": 0,
+				"notificationType": 6,
+				"notificationStatus": 255,
+				"notificationEvent": 1,
+				"sequenceNumber": 17
+			}
+		},
+		{
+			"name": "notification.report/raw_too_short",
+			"cc": 113,
+			"command": 5,
+			"version": 8,
+			"origin": "raw",
+			"hex": "710500",
+			"invalid": true,
+			"reason": "",
+			"fields": null
+		},
+		{
+			"name": "notification.get/v2_type_access_control",
+			"cc": 113,
+			"command": 4,
+			"version": 2,
+			"origin": "serialize",
+			"hex": "7104000600",
+			"class": "NotificationCCGet",
+			"input": {
+				"notificationType": 6
+			},
+			"fields": {
+				"notificationType": 6,
+				"notificationEvent": 0
+			}
+		},
+		{
+			"name": "notification.get/v3_type_and_event",
+			"cc": 113,
+			"command": 4,
+			"version": 3,
+			"origin": "serialize",
+			"hex": "7104000606",
+			"class": "NotificationCCGet",
+			"input": {
+				"notificationType": 6,
+				"notificationEvent": 6
+			},
+			"fields": {
+				"notificationType": 6,
+				"notificationEvent": 6
+			}
+		},
+		{
+			"name": "notification.get/v3_type_event_0",
+			"cc": 113,
+			"command": 4,
+			"version": 3,
+			"origin": "serialize",
+			"hex": "7104000600",
+			"class": "NotificationCCGet",
+			"input": {
+				"notificationType": 6,
+				"notificationEvent": 0
+			},
+			"fields": {
+				"notificationType": 6,
+				"notificationEvent": 0
+			}
+		},
+		{
+			"name": "notification.get/v3_type_ff_first_pending",
+			"cc": 113,
+			"command": 4,
+			"version": 3,
+			"origin": "serialize",
+			"hex": "710400ff00",
+			"class": "NotificationCCGet",
+			"input": {
+				"notificationType": 255
+			},
+			"fields": {
+				"notificationType": 255
+			}
+		},
+		{
+			"name": "notification.get/v1_alarm_type",
+			"cc": 113,
+			"command": 4,
+			"version": 1,
+			"origin": "serialize",
+			"hex": "710415ff00",
+			"class": "NotificationCCGet",
+			"input": {
+				"alarmType": 21
+			},
+			"fields": {
+				"notificationType": 255
+			}
+		},
+		{
+			"name": "notification.supported_get/basic",
+			"cc": 113,
+			"command": 7,
+			"version": 8,
+			"origin": "serialize",
+			"hex": "7107",
+			"class": "NotificationCCSupportedGet",
+			"input": {},
+			"fields": {}
+		},
+		{
+			"name": "notification.supported_report/access_control_only",
+			"cc": 113,
+			"command": 8,
+			"version": 8,
+			"origin": "serialize",
+			"hex": "71080140",
+			"class": "NotificationCCSupportedReport",
+			"input": {
+				"supportsV1Alarm": false,
+				"supportedNotificationTypes": [
+					6
+				]
+			},
+			"fields": {
+				"supportsV1Alarm": false,
+				"supportedNotificationTypes": [
+					6
+				]
+			}
+		},
+		{
+			"name": "notification.supported_report/access_control_home_security_power",
+			"cc": 113,
+			"command": 8,
+			"version": 8,
+			"origin": "serialize",
+			"hex": "710802c001",
+			"class": "NotificationCCSupportedReport",
+			"input": {
+				"supportsV1Alarm": false,
+				"supportedNotificationTypes": [
+					6,
+					7,
+					8
+				]
+			},
+			"fields": {
+				"supportsV1Alarm": false,
+				"supportedNotificationTypes": [
+					6,
+					7,
+					8
+				]
+			}
+		},
+		{
+			"name": "notification.supported_report/v1_alarm_and_types",
+			"cc": 113,
+			"command": 8,
+			"version": 8,
+			"origin": "serialize",
+			"hex": "710882c003",
+			"class": "NotificationCCSupportedReport",
+			"input": {
+				"supportsV1Alarm": true,
+				"supportedNotificationTypes": [
+					6,
+					7,
+					8,
+					9
+				]
+			},
+			"fields": {
+				"supportsV1Alarm": true,
+				"supportedNotificationTypes": [
+					6,
+					7,
+					8,
+					9
+				]
+			}
+		},
+		{
+			"name": "notification.supported_report/type_above_8_two_mask_bytes",
+			"cc": 113,
+			"command": 8,
+			"version": 8,
+			"origin": "serialize",
+			"hex": "710803424004",
+			"class": "NotificationCCSupportedReport",
+			"input": {
+				"supportsV1Alarm": false,
+				"supportedNotificationTypes": [
+					1,
+					6,
+					14,
+					18
+				]
+			},
+			"fields": {
+				"supportsV1Alarm": false,
+				"supportedNotificationTypes": [
+					1,
+					6,
+					14,
+					18
+				]
+			}
+		},
+		{
+			"name": "notification.event_supported_get/access_control",
+			"cc": 113,
+			"command": 1,
+			"version": 8,
+			"origin": "serialize",
+			"hex": "710106",
+			"class": "NotificationCCEventSupportedGet",
+			"input": {
+				"notificationType": 6
+			},
+			"fields": {
+				"notificationType": 6
+			}
+		},
+		{
+			"name": "notification.event_supported_get/home_security",
+			"cc": 113,
+			"command": 1,
+			"version": 8,
+			"origin": "serialize",
+			"hex": "710107",
+			"class": "NotificationCCEventSupportedGet",
+			"input": {
+				"notificationType": 7
+			},
+			"fields": {
+				"notificationType": 7
+			}
+		},
+		{
+			"name": "notification.event_supported_report/access_control_lock_events",
+			"cc": 113,
+			"command": 2,
+			"version": 8,
+			"origin": "serialize",
+			"hex": "710206027e0a",
+			"class": "NotificationCCEventSupportedReport",
+			"input": {
+				"notificationType": 6,
+				"supportedEvents": [
+					1,
+					2,
+					3,
+					4,
+					5,
+					6,
+					9,
+					11
+				]
+			},
+			"fields": {
+				"notificationType": 6,
+				"supportedEvents": [
+					1,
+					2,
+					3,
+					4,
+					5,
+					6,
+					9,
+					11
+				]
+			}
+		},
+		{
+			"name": "notification.event_supported_report/access_control_full_lock",
+			"cc": 113,
+			"command": 2,
+			"version": 8,
+			"origin": "serialize",
+			"hex": "710206057efa010006",
+			"class": "NotificationCCEventSupportedReport",
+			"input": {
+				"notificationType": 6,
+				"supportedEvents": [
+					1,
+					2,
+					3,
+					4,
+					5,
+					6,
+					9,
+					11,
+					12,
+					13,
+					14,
+					15,
+					16,
+					33,
+					34
+				]
+			},
+			"fields": {
+				"notificationType": 6,
+				"supportedEvents": [
+					1,
+					2,
+					3,
+					4,
+					5,
+					6,
+					9,
+					11,
+					12,
+					13,
+					14,
+					15,
+					16,
+					33,
+					34
+				]
+			}
+		},
+		{
+			"name": "notification.event_supported_report/access_control_single_event",
+			"cc": 113,
+			"command": 2,
+			"version": 8,
+			"origin": "serialize",
+			"hex": "7102060140",
+			"class": "NotificationCCEventSupportedReport",
+			"input": {
+				"notificationType": 6,
+				"supportedEvents": [
+					6
+				]
+			},
+			"fields": {
+				"notificationType": 6,
+				"supportedEvents": [
+					6
+				]
+			}
+		},
+		{
+			"name": "notification.event_supported_report/access_control_none",
+			"cc": 113,
+			"command": 2,
+			"version": 8,
+			"origin": "serialize",
+			"hex": "71020600",
+			"class": "NotificationCCEventSupportedReport",
+			"input": {
+				"notificationType": 6,
+				"supportedEvents": []
+			},
+			"fields": {
+				"notificationType": 6,
+				"supportedEvents": []
+			}
+		},
+		{
+			"name": "notification.event_supported_report/home_security_tamper",
+			"cc": 113,
+			"command": 2,
+			"version": 8,
+			"origin": "serialize",
+			"hex": "7102070108",
+			"class": "NotificationCCEventSupportedReport",
+			"input": {
+				"notificationType": 7,
+				"supportedEvents": [
+					3
+				]
+			},
+			"fields": {
+				"notificationType": 7,
+				"supportedEvents": [
+					3
+				]
+			}
+		},
+		{
+			"name": "supervision.get/door_lock_operation_set_secured_updates_true_session_1",
+			"cc": 108,
+			"command": 1,
+			"version": 2,
+			"origin": "serialize",
+			"hex": "6c0181036201ff",
+			"class": "SupervisionCCGet",
+			"input": {
+				"sessionId": 1,
+				"requestStatusUpdates": true,
+				"encapsulated": "DoorLockCCOperationSet"
+			},
+			"fields": {
+				"requestStatusUpdates": true,
+				"sessionId": 1,
+				"encapsulated": {
+					"cc": 98,
+					"command": 1,
+					"class": "DoorLockCCOperationSet",
+					"hex": "6201ff",
+					"fields": {
+						"mode": 255
+					}
+				}
+			}
+		},
+		{
+			"name": "supervision.get/door_lock_operation_set_secured_updates_false_session_1",
+			"cc": 108,
+			"command": 1,
+			"version": 2,
+			"origin": "serialize",
+			"hex": "6c0101036201ff",
+			"class": "SupervisionCCGet",
+			"input": {
+				"sessionId": 1,
+				"requestStatusUpdates": false,
+				"encapsulated": "DoorLockCCOperationSet"
+			},
+			"fields": {
+				"requestStatusUpdates": false,
+				"sessionId": 1,
+				"encapsulated": {
+					"cc": 98,
+					"command": 1,
+					"class": "DoorLockCCOperationSet",
+					"hex": "6201ff",
+					"fields": {
+						"mode": 255
+					}
+				}
+			}
+		},
+		{
+			"name": "supervision.get/door_lock_operation_set_unsecured_updates_true_session_63",
+			"cc": 108,
+			"command": 1,
+			"version": 2,
+			"origin": "serialize",
+			"hex": "6c01bf03620100",
+			"class": "SupervisionCCGet",
+			"input": {
+				"sessionId": 63,
+				"requestStatusUpdates": true,
+				"encapsulated": "DoorLockCCOperationSet"
+			},
+			"fields": {
+				"requestStatusUpdates": true,
+				"sessionId": 63,
+				"encapsulated": {
+					"cc": 98,
+					"command": 1,
+					"class": "DoorLockCCOperationSet",
+					"hex": "620100",
+					"fields": {
+						"mode": 0
+					}
+				}
+			}
+		},
+		{
+			"name": "supervision.get/door_lock_operation_set_unsecured_updates_false_session_0",
+			"cc": 108,
+			"command": 1,
+			"version": 2,
+			"origin": "serialize",
+			"hex": "6c010003620100",
+			"class": "SupervisionCCGet",
+			"input": {
+				"sessionId": 0,
+				"requestStatusUpdates": false,
+				"encapsulated": "DoorLockCCOperationSet"
+			},
+			"fields": {
+				"requestStatusUpdates": false,
+				"sessionId": 0,
+				"encapsulated": {
+					"cc": 98,
+					"command": 1,
+					"class": "DoorLockCCOperationSet",
+					"hex": "620100",
+					"fields": {
+						"mode": 0
+					}
+				}
+			}
+		},
+		{
+			"name": "supervision.get/door_lock_operation_set_session_64_wraps",
+			"cc": 108,
+			"command": 1,
+			"version": 2,
+			"origin": "serialize",
+			"hex": "6c0100036201ff",
+			"class": "SupervisionCCGet",
+			"input": {
+				"sessionId": 64,
+				"requestStatusUpdates": false,
+				"encapsulated": "DoorLockCCOperationSet"
+			},
+			"fields": {
+				"requestStatusUpdates": false,
+				"sessionId": 0,
+				"encapsulated": {
+					"cc": 98,
+					"command": 1,
+					"class": "DoorLockCCOperationSet",
+					"hex": "6201ff",
+					"fields": {
+						"mode": 255
+					}
+				}
+			}
+		},
+		{
+			"name": "supervision.get/user_code_set_updates_false_session_5",
+			"cc": 108,
+			"command": 1,
+			"version": 2,
+			"origin": "serialize",
+			"hex": "6c0105086301010131323334",
+			"class": "SupervisionCCGet",
+			"input": {
+				"sessionId": 5,
+				"requestStatusUpdates": false,
+				"encapsulated": "UserCodeCCSet"
+			},
+			"fields": {
+				"requestStatusUpdates": false,
+				"sessionId": 5,
+				"encapsulated": {
+					"cc": 99,
+					"command": 1,
+					"class": "UserCodeCCSet",
+					"hex": "6301010131323334",
+					"fields": {
+						"userId": 1,
+						"userIdStatus": 1,
+						"userCode": "1234"
+					}
+				}
+			}
+		},
+		{
+			"name": "supervision.get/user_code_set_updates_true_session_6",
+			"cc": 108,
+			"command": 1,
+			"version": 2,
+			"origin": "serialize",
+			"hex": "6c01860e6301140130313233343536373839",
+			"class": "SupervisionCCGet",
+			"input": {
+				"sessionId": 6,
+				"requestStatusUpdates": true,
+				"encapsulated": "UserCodeCCSet"
+			},
+			"fields": {
+				"requestStatusUpdates": true,
+				"sessionId": 6,
+				"encapsulated": {
+					"cc": 99,
+					"command": 1,
+					"class": "UserCodeCCSet",
+					"hex": "6301140130313233343536373839",
+					"fields": {
+						"userId": 20,
+						"userIdStatus": 1,
+						"userCode": "0123456789"
+					}
+				}
+			}
+		},
+		{
+			"name": "supervision.get/user_code_set_clear_session_7",
+			"cc": 108,
+			"command": 1,
+			"version": 2,
+			"origin": "serialize",
+			"hex": "6c0107086301010000000000",
+			"class": "SupervisionCCGet",
+			"input": {
+				"sessionId": 7,
+				"requestStatusUpdates": false,
+				"encapsulated": "UserCodeCCSet"
+			},
+			"fields": {
+				"requestStatusUpdates": false,
+				"sessionId": 7,
+				"encapsulated": {
+					"cc": 99,
+					"command": 1,
+					"class": "UserCodeCCSet",
+					"hex": "6301010000000000",
+					"fields": {
+						"userId": 1,
+						"userIdStatus": 0,
+						"userCode": "\u0000\u0000\u0000\u0000"
+					}
+				}
+			}
+		},
+		{
+			"name": "supervision.get/extended_user_code_set_session_8",
+			"cc": 108,
+			"command": 1,
+			"version": 2,
+			"origin": "serialize",
+			"hex": "6c01080b630b010001010431323334",
+			"class": "SupervisionCCGet",
+			"input": {
+				"sessionId": 8,
+				"requestStatusUpdates": false,
+				"encapsulated": "UserCodeCCExtendedUserCodeSet"
+			},
+			"fields": {
+				"requestStatusUpdates": false,
+				"sessionId": 8,
+				"encapsulated": {
+					"cc": 99,
+					"command": 11,
+					"class": "UserCodeCCExtendedUserCodeSet",
+					"hex": "630b010001010431323334",
+					"fields": {
+						"userCodes": [
+							{
+								"userId": 1,
+								"userIdStatus": 1,
+								"userCode": "1234"
+							}
+						]
+					}
+				}
+			}
+		},
+		{
+			"name": "supervision.get/extended_user_code_set_clear_all_session_9",
+			"cc": 108,
+			"command": 1,
+			"version": 2,
+			"origin": "serialize",
+			"hex": "6c010907630b0100000000",
+			"class": "SupervisionCCGet",
+			"input": {
+				"sessionId": 9,
+				"requestStatusUpdates": false,
+				"encapsulated": "UserCodeCCExtendedUserCodeSet"
+			},
+			"fields": {
+				"requestStatusUpdates": false,
+				"sessionId": 9,
+				"encapsulated": {
+					"cc": 99,
+					"command": 11,
+					"class": "UserCodeCCExtendedUserCodeSet",
+					"hex": "630b0100000000",
+					"fields": {
+						"userCodes": [
+							{
+								"userId": 0,
+								"userIdStatus": 0
+							}
+						]
+					}
+				}
+			}
+		},
+		{
+			"name": "supervision.get/via_encapsulate_helper_session_33",
+			"cc": 108,
+			"command": 1,
+			"version": 2,
+			"origin": "serialize",
+			"hex": "6c0121036201ff",
+			"class": "SupervisionCCGet",
+			"input": {
+				"sessionId": 33,
+				"requestStatusUpdates": false,
+				"encapsulated": "DoorLockCCOperationSet",
+				"via": "SupervisionCC.encapsulate(cc, 33, false)"
+			},
+			"fields": {
+				"requestStatusUpdates": false,
+				"sessionId": 33,
+				"encapsulated": {
+					"cc": 98,
+					"command": 1,
+					"class": "DoorLockCCOperationSet",
+					"hex": "6201ff",
+					"fields": {
+						"mode": 255
+					}
+				}
+			}
+		},
+		{
+			"name": "supervision.get/raw_length_byte_wrong_is_ignored",
+			"cc": 108,
+			"command": 1,
+			"version": 2,
+			"origin": "raw",
+			"hex": "6c0181096201ff",
+			"class": "SupervisionCCGet",
+			"fields": {
+				"requestStatusUpdates": true,
+				"sessionId": 1,
+				"encapsulated": {
+					"cc": 98,
+					"command": 1,
+					"class": "DoorLockCCOperationSet",
+					"hex": "6201ff",
+					"fields": {
+						"mode": 255
+					}
+				}
+			}
+		},
+		{
+			"name": "supervision.get/raw_too_short",
+			"cc": 108,
+			"command": 1,
+			"version": 2,
+			"origin": "raw",
+			"hex": "6c018100",
+			"invalid": true,
+			"reason": "",
+			"fields": null
+		},
+		{
+			"name": "supervision.report/no_support",
+			"cc": 108,
+			"command": 2,
+			"version": 2,
+			"origin": "serialize",
+			"hex": "6c02010000",
+			"class": "SupervisionCCReport",
+			"input": {
+				"sessionId": 1,
+				"moreUpdatesFollow": false,
+				"status": 0
+			},
+			"fields": {
+				"moreUpdatesFollow": false,
+				"requestWakeUpOnDemand": false,
+				"sessionId": 1,
+				"status": 0,
+				"duration": {
+					"value": 0,
+					"unit": "seconds"
+				}
+			}
+		},
+		{
+			"name": "supervision.report/working_5s_more_updates",
+			"cc": 108,
+			"command": 2,
+			"version": 2,
+			"origin": "serialize",
+			"hex": "6c02810105",
+			"class": "SupervisionCCReport",
+			"input": {
+				"sessionId": 1,
+				"moreUpdatesFollow": true,
+				"status": 1,
+				"duration": {
+					"value": 5,
+					"unit": "seconds"
+				}
+			},
+			"fields": {
+				"moreUpdatesFollow": true,
+				"requestWakeUpOnDemand": false,
+				"sessionId": 1,
+				"status": 1,
+				"duration": {
+					"value": 5,
+					"unit": "seconds"
+				}
+			}
+		},
+		{
+			"name": "supervision.report/working_2min_more_updates",
+			"cc": 108,
+			"command": 2,
+			"version": 2,
+			"origin": "serialize",
+			"hex": "6c02820181",
+			"class": "SupervisionCCReport",
+			"input": {
+				"sessionId": 2,
+				"moreUpdatesFollow": true,
+				"status": 1,
+				"duration": {
+					"value": 2,
+					"unit": "minutes"
+				}
+			},
+			"fields": {
+				"moreUpdatesFollow": true,
+				"requestWakeUpOnDemand": false,
+				"sessionId": 2,
+				"status": 1,
+				"duration": {
+					"value": 2,
+					"unit": "minutes"
+				}
+			}
+		},
+		{
+			"name": "supervision.report/working_unknown_duration",
+			"cc": 108,
+			"command": 2,
+			"version": 2,
+			"origin": "serialize",
+			"hex": "6c028301fe",
+			"class": "SupervisionCCReport",
+			"input": {
+				"sessionId": 3,
+				"moreUpdatesFollow": true,
+				"status": 1,
+				"duration": "unknown"
+			},
+			"fields": {
+				"moreUpdatesFollow": true,
+				"requestWakeUpOnDemand": false,
+				"sessionId": 3,
+				"status": 1,
+				"duration": "unknown"
+			}
+		},
+		{
+			"name": "supervision.report/working_no_more_updates",
+			"cc": 108,
+			"command": 2,
+			"version": 2,
+			"origin": "serialize",
+			"hex": "6c02040101",
+			"class": "SupervisionCCReport",
+			"input": {
+				"sessionId": 4,
+				"moreUpdatesFollow": false,
+				"status": 1,
+				"duration": {
+					"value": 1,
+					"unit": "seconds"
+				}
+			},
+			"fields": {
+				"moreUpdatesFollow": false,
+				"requestWakeUpOnDemand": false,
+				"sessionId": 4,
+				"status": 1,
+				"duration": {
+					"value": 1,
+					"unit": "seconds"
+				}
+			}
+		},
+		{
+			"name": "supervision.report/fail",
+			"cc": 108,
+			"command": 2,
+			"version": 2,
+			"origin": "serialize",
+			"hex": "6c02050200",
+			"class": "SupervisionCCReport",
+			"input": {
+				"sessionId": 5,
+				"moreUpdatesFollow": false,
+				"status": 2
+			},
+			"fields": {
+				"moreUpdatesFollow": false,
+				"requestWakeUpOnDemand": false,
+				"sessionId": 5,
+				"status": 2,
+				"duration": {
+					"value": 0,
+					"unit": "seconds"
+				}
+			}
+		},
+		{
+			"name": "supervision.report/success",
+			"cc": 108,
+			"command": 2,
+			"version": 2,
+			"origin": "serialize",
+			"hex": "6c0201ff00",
+			"class": "SupervisionCCReport",
+			"input": {
+				"sessionId": 1,
+				"moreUpdatesFollow": false,
+				"status": 255
+			},
+			"fields": {
+				"moreUpdatesFollow": false,
+				"requestWakeUpOnDemand": false,
+				"sessionId": 1,
+				"status": 255,
+				"duration": {
+					"value": 0,
+					"unit": "seconds"
+				}
+			}
+		},
+		{
+			"name": "supervision.report/success_session_63",
+			"cc": 108,
+			"command": 2,
+			"version": 2,
+			"origin": "serialize",
+			"hex": "6c023fff00",
+			"class": "SupervisionCCReport",
+			"input": {
+				"sessionId": 63,
+				"moreUpdatesFollow": false,
+				"status": 255
+			},
+			"fields": {
+				"moreUpdatesFollow": false,
+				"requestWakeUpOnDemand": false,
+				"sessionId": 63,
+				"status": 255,
+				"duration": {
+					"value": 0,
+					"unit": "seconds"
+				}
+			}
+		},
+		{
+			"name": "supervision.report/success_more_updates_flag",
+			"cc": 108,
+			"command": 2,
+			"version": 2,
+			"origin": "serialize",
+			"hex": "6c028aff00",
+			"class": "SupervisionCCReport",
+			"input": {
+				"sessionId": 10,
+				"moreUpdatesFollow": true,
+				"status": 255
+			},
+			"fields": {
+				"moreUpdatesFollow": true,
+				"requestWakeUpOnDemand": false,
+				"sessionId": 10,
+				"status": 255,
+				"duration": {
+					"value": 0,
+					"unit": "seconds"
+				}
+			}
+		},
+		{
+			"name": "supervision.report/v2_success_wake_up_on_demand",
+			"cc": 108,
+			"command": 2,
+			"version": 2,
+			"origin": "serialize",
+			"hex": "6c024bff00",
+			"class": "SupervisionCCReport",
+			"input": {
+				"sessionId": 11,
+				"moreUpdatesFollow": false,
+				"requestWakeUpOnDemand": true,
+				"status": 255
+			},
+			"fields": {
+				"moreUpdatesFollow": false,
+				"requestWakeUpOnDemand": true,
+				"sessionId": 11,
+				"status": 255,
+				"duration": {
+					"value": 0,
+					"unit": "seconds"
+				}
+			}
+		},
+		{
+			"name": "supervision.report/raw_success_nonzero_duration",
+			"cc": 108,
+			"command": 2,
+			"version": 2,
+			"origin": "raw",
+			"hex": "6c0201ff05",
+			"class": "SupervisionCCReport",
+			"fields": {
+				"moreUpdatesFollow": false,
+				"requestWakeUpOnDemand": false,
+				"sessionId": 1,
+				"status": 255,
+				"duration": {
+					"value": 0,
+					"unit": "seconds"
+				}
+			}
+		},
+		{
+			"name": "supervision.report/raw_working_reserved_duration_ff",
+			"cc": 108,
+			"command": 2,
+			"version": 2,
+			"origin": "raw",
+			"hex": "6c028101ff",
+			"class": "SupervisionCCReport",
+			"fields": {
+				"moreUpdatesFollow": true,
+				"requestWakeUpOnDemand": false,
+				"sessionId": 1,
+				"status": 1,
+				"duration": {
+					"value": 0,
+					"unit": "seconds"
+				}
+			}
+		},
+		{
+			"name": "supervision.report/raw_two_byte_payload_invalid",
+			"cc": 108,
+			"command": 2,
+			"version": 1,
+			"origin": "raw",
+			"hex": "6c0201ff",
+			"invalid": true,
+			"reason": "",
+			"fields": null
+		}
+	]
+}

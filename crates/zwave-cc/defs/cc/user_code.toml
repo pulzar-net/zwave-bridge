@@ -1,0 +1,145 @@
+id = 0x63
+name = "user_code"
+title = "User Code"
+version = 2
+
+# User codes are credentials. Fields of type "secret" hold them: they print
+# as "<redacted>" and must never be logged or published.
+#
+# status: 0 available (the slot is empty), 1 occupied (enabled), 2 disabled,
+# 3 messaging, 4 passage mode, 0xFE not available. user_id 0 with status 0
+# clears every slot.
+[[command]]
+id = 0x01
+name = "set"
+fields = [
+  { name = "user_id", type = "u8" },
+  { name = "status", type = "u8" },
+  { name = "code", type = "secret" },
+]
+
+[[command]]
+id = 0x02
+name = "get"
+fields = [{ name = "user_id", type = "u8" }]
+
+[[command]]
+id = 0x03
+name = "report"
+fields = [
+  { name = "user_id", type = "u8" },
+  { name = "status", type = "u8" },
+  { name = "code", type = "secret" },
+]
+
+[[command]]
+id = 0x04
+name = "users_number_get"
+
+# extended_supported_users came with version 2 (supported_users is then
+# capped at 255).
+[[command]]
+id = 0x05
+name = "users_number_report"
+fields = [
+  { name = "supported_users", type = "u8" },
+  { name = "extended_supported_users", type = "u16", optional = true },
+]
+
+[[command]]
+id = 0x06
+name = "capabilities_get"
+
+# keys: the ASCII codes a user code may use.
+[[command]]
+id = 0x07
+name = "capabilities_report"
+fields = [
+  { type = "bits", parts = [
+    { name = "admin_code", shift = 7, width = 1, kind = "bool" },
+    { name = "admin_code_deactivation", shift = 6, width = 1, kind = "bool" },
+    { name = "statuses_len", shift = 0, width = 5 },
+  ] },
+  { name = "statuses", type = "bitmask", len = "statuses_len", offset = 0 },
+  { type = "bits", parts = [
+    { name = "checksum", shift = 7, width = 1, kind = "bool" },
+    { name = "multiple_report", shift = 6, width = 1, kind = "bool" },
+    { name = "multiple_set", shift = 5, width = 1, kind = "bool" },
+    { name = "keypad_modes_len", shift = 0, width = 5 },
+  ] },
+  { name = "keypad_modes", type = "bitmask", len = "keypad_modes_len", offset = 0 },
+  { type = "bits", parts = [{ name = "keys_len", shift = 0, width = 5 }] },
+  { name = "keys", type = "bitmask", len = "keys_len", offset = 0 },
+]
+
+# mode: 0 normal, 1 vacation, 2 privacy, 3 locked out.
+[[command]]
+id = 0x08
+name = "keypad_mode_set"
+fields = [{ name = "mode", type = "u8" }]
+
+[[command]]
+id = 0x09
+name = "keypad_mode_get"
+
+[[command]]
+id = 0x0a
+name = "keypad_mode_report"
+fields = [{ name = "mode", type = "u8" }]
+
+# entries: `count` blocks of user id (2 bytes), status, code length (low 4
+# bits) and code. Build and read them with `zwave_cc::user_codes`.
+[[command]]
+id = 0x0b
+name = "extended_set"
+fields = [
+  { name = "count", type = "u8" },
+  { name = "entries", type = "secret" },
+]
+
+[[command]]
+id = 0x0c
+name = "extended_get"
+fields = [
+  { name = "user_id", type = "u16" },
+  { type = "bits", parts = [{ name = "report_more", shift = 0, width = 1, kind = "bool" }] },
+]
+
+# entries: `count` blocks as in extended_set, then the next occupied user id
+# (2 bytes). Read them with `zwave_cc::user_codes`.
+[[command]]
+id = 0x0d
+name = "extended_report"
+fields = [
+  { name = "count", type = "u8" },
+  { name = "entries", type = "secret" },
+]
+
+[[command]]
+id = 0x0e
+name = "admin_code_set"
+fields = [
+  { type = "bits", parts = [{ name = "code_len", shift = 0, width = 4 }] },
+  { name = "code", type = "secret", len = "code_len" },
+]
+
+[[command]]
+id = 0x0f
+name = "admin_code_get"
+
+[[command]]
+id = 0x10
+name = "admin_code_report"
+fields = [
+  { type = "bits", parts = [{ name = "code_len", shift = 0, width = 4 }] },
+  { name = "code", type = "secret", len = "code_len" },
+]
+
+[[command]]
+id = 0x11
+name = "checksum_get"
+
+[[command]]
+id = 0x12
+name = "checksum_report"
+fields = [{ name = "checksum", type = "u16" }]

@@ -97,6 +97,7 @@ fn rest_ty(ty: &str) -> Option<&'static str> {
         "bytes" => "Vec<u8>",
         "bitmask" | "cc_list" => "Vec<u16>",
         "u8_list" => "Vec<u8>",
+        "secret" => "crate::Secret",
         _ => return None,
     })
 }
@@ -278,13 +279,15 @@ fn gen_command(out: &mut String, cc: &CcDef, cmd: &CmdDef) {
                 };
                 format!("r.sized({n})?")
             }
-            "bytes" | "bitmask" => {
+            "bytes" | "bitmask" | "secret" => {
                 let raw = match &f.len {
                     Some(l) => format!("r.take(usize::from(f_{l}))?"),
                     None => "r.rest()".to_string(),
                 };
                 if f.ty == "bytes" {
                     format!("{raw}.to_vec()")
+                } else if f.ty == "secret" {
+                    format!("crate::Secret::from({raw})")
                 } else {
                     format!("crate::decode_bitmask({raw}, {})", f.offset.unwrap_or(0))
                 }
@@ -425,7 +428,7 @@ fn gen_command(out: &mut String, cc: &CcDef, cmd: &CmdDef) {
                     format!("crate::write_sized(w, self.{name}, {n});")
                 }
             }
-            "bytes" | "u8_list" => format!("w.extend_from_slice(&self.{name});"),
+            "bytes" | "u8_list" | "secret" => format!("w.extend_from_slice(&self.{name});"),
             "bitmask" => format!("w.extend_from_slice(&mask_{name});"),
             "cc_list" => format!("crate::encode_cc_list(&self.{name}, w);"),
             t if f.optional => write_call(t, "v"),

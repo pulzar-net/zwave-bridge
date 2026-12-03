@@ -125,6 +125,15 @@ pub fn for_value(
             c.payload_off = s("OFF");
             "light"
         }
+        // A lock: Home Assistant's lock entity sends LOCK and UNLOCK and
+        // reads LOCKED and UNLOCKED. The lock's other values (mode, door,
+        // bolt, latch) are not entities of their own.
+        (0x62, ValueKind::Bool(_)) => {
+            c.command_topic = Some(set);
+            c.value_template = s("{{ 'LOCKED' if value_json.value else 'UNLOCKED' }}");
+            "lock"
+        }
+        (0x62, _) => return None,
         (0x20, _) | (0x70, _) => return None,
         (_, ValueKind::Bool(_)) => {
             c.value_template = s("{{ 'ON' if value_json.value else 'OFF' }}");
@@ -202,6 +211,7 @@ mod tests {
             label: "L".into(),
             writable: false,
             rssi: None,
+            user_id: None,
         }
     }
 

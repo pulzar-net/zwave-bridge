@@ -7,9 +7,9 @@ use crate::{Error, Event, NodeId};
 use std::time::Duration;
 use tracing::{debug, info, warn};
 use zwave_cc::{
-    association, basic, battery, binary_sensor, binary_switch, manufacturer_specific, meter,
-    multi_channel, multilevel_sensor, multilevel_switch, notification, security, security_2,
-    version, wake_up, zwave_plus_info, Command,
+    association, basic, battery, binary_sensor, binary_switch, door_lock, manufacturer_specific,
+    meter, multi_channel, multilevel_sensor, multilevel_switch, notification, security, security_2,
+    user_code, version, wake_up, zwave_plus_info, Command,
 };
 use zwave_security::s2::KeyId;
 use zwave_security::SecurityClass;
@@ -674,7 +674,48 @@ impl Controller {
                 })
                 .await;
         }
+        if has(door_lock::ID) {
+            if e.version(door_lock::ID) >= 4 {
+                if let Ok(components) = self
+                    .req(node, ep, door_lock::CapabilitiesGet {}, |c| match c {
+                        Command::DoorLock(door_lock::Command::CapabilitiesReport(r)) => {
+                            Some(r.door_components)
+                        }
+                        _ => None,
+                    })
+                    .await
+                {
+                    let _ = self.update_node(node, |r| {
+                        r.endpoints.entry(ep).or_default().caps.door_components = Some(components)
+                    });
+                }
+            }
+            let _ = self
+                .req(node, ep, door_lock::OperationGet {}, |c| {
+                    matches!(c, Command::DoorLock(door_lock::Command::OperationReport(_)))
+                        .then_some(())
+                })
+                .await;
+        }
+        // Only the number of slots is asked for. The codes themselves are
+        // never read in the interview: they are credentials, and reading a
+        // few hundred slots would drain a battery lock.
+        if ep == 0 && has(user_code::ID) {
+            if let Ok(n) = self
+                .req(node, 0, user_code::UsersNumberGet {}, |c| match c {
+                    Command::UserCode(user_code::Command::UsersNumberReport(r)) => Some(
+                        r.extended_supported_users
+                            .unwrap_or(u16::from(r.supported_users)),
+                    ),
+                    _ => None,
+                })
+                .await
+            {
+                let _ = self.update_node(node, |r| r.root_mut().caps.user_codes = Some(n));
+            }
+        }
         let actuator_or_sensor = [
+            door_lock::ID,
             binary_switch::ID,
             multilevel_switch::ID,
             multilevel_sensor::ID,

@@ -1,0 +1,105 @@
+id = 0x62
+name = "door_lock"
+title = "Door Lock"
+version = 4
+
+# Modes: 0x00 unsecured, 0x01 unsecured with timeout, 0x10 and 0x11 inside
+# unsecured (with timeout), 0x20 and 0x21 outside unsecured (with timeout),
+# 0xFE unknown (a bolt that is neither in nor out), 0xFF secured.
+[[command]]
+id = 0x01
+name = "operation_set"
+fields = [{ name = "mode", type = "u8" }]
+
+[[command]]
+id = 0x02
+name = "operation_get"
+
+# door_condition: bit 0 door closed, bit 1 bolt unlocked, bit 2 latch closed
+# (each 0 for open, locked, open). The timeout bytes are 0xFE when there is
+# none. target_mode and duration came with version 3.
+[[command]]
+id = 0x03
+name = "operation_report"
+fields = [
+  { name = "mode", type = "u8" },
+  { type = "bits", parts = [
+    { name = "outside_handles", shift = 4, width = 4 },
+    { name = "inside_handles", shift = 0, width = 4 },
+  ] },
+  { name = "door_condition", type = "u8" },
+  { name = "timeout_minutes", type = "u8" },
+  { name = "timeout_seconds", type = "u8" },
+  { name = "target_mode", type = "u8", optional = true },
+  { name = "duration", type = "u8", optional = true },
+]
+
+# operation_type: 1 constant, 2 timed. The fields after the timeout came with
+# version 4.
+[[command]]
+id = 0x04
+name = "configuration_set"
+fields = [
+  { name = "operation_type", type = "u8" },
+  { type = "bits", parts = [
+    { name = "outside_handles", shift = 4, width = 4 },
+    { name = "inside_handles", shift = 0, width = 4 },
+  ] },
+  { name = "timeout_minutes", type = "u8" },
+  { name = "timeout_seconds", type = "u8" },
+  { name = "auto_relock_time", type = "u16", optional = true },
+  { name = "hold_and_release_time", type = "u16", optional = true },
+  { type = "bits", optional = true, parts = [
+    { name = "block_to_block", shift = 1, width = 1, kind = "bool" },
+    { name = "twist_assist", shift = 0, width = 1, kind = "bool" },
+  ] },
+]
+
+[[command]]
+id = 0x05
+name = "configuration_get"
+
+[[command]]
+id = 0x06
+name = "configuration_report"
+fields = [
+  { name = "operation_type", type = "u8" },
+  { type = "bits", parts = [
+    { name = "outside_handles", shift = 4, width = 4 },
+    { name = "inside_handles", shift = 0, width = 4 },
+  ] },
+  { name = "timeout_minutes", type = "u8" },
+  { name = "timeout_seconds", type = "u8" },
+  { name = "auto_relock_time", type = "u16", optional = true },
+  { name = "hold_and_release_time", type = "u16", optional = true },
+  { type = "bits", optional = true, parts = [
+    { name = "block_to_block", shift = 1, width = 1, kind = "bool" },
+    { name = "twist_assist", shift = 0, width = 1, kind = "bool" },
+  ] },
+]
+
+[[command]]
+id = 0x07
+name = "capabilities_get"
+
+# door_components: bit 0 door, bit 1 bolt, bit 2 latch.
+[[command]]
+id = 0x08
+name = "capabilities_report"
+fields = [
+  { type = "bits", parts = [{ name = "types_len", shift = 0, width = 5 }] },
+  { name = "operation_types", type = "bitmask", len = "types_len", offset = 0 },
+  { name = "modes_len", type = "u8" },
+  { name = "modes", type = "bytes", len = "modes_len" },
+  { type = "bits", parts = [
+    { name = "outside_handles", shift = 4, width = 4 },
+    { name = "inside_handles", shift = 0, width = 4 },
+  ] },
+  { name = "door_components", type = "u8" },
+  { type = "bits", parts = [
+    { name = "auto_relock", shift = 3, width = 1, kind = "bool" },
+    { name = "hold_and_release", shift = 2, width = 1, kind = "bool" },
+    { name = "twist_assist", shift = 1, width = 1, kind = "bool" },
+    { name = "block_to_block", shift = 0, width = 1, kind = "bool" },
+  ] },
+]

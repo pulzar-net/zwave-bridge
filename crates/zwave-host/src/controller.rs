@@ -149,6 +149,15 @@ pub struct TopologyNode {
     pub listening: bool,
 }
 
+/// What a node answered to a supervised command it did not fail.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Supervised {
+    /// The command was carried out.
+    Success,
+    /// The command was accepted and is still being carried out.
+    Working,
+}
+
 /// Security of a received command.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum RxSecurity {
@@ -652,7 +661,9 @@ impl Controller {
 
     pub(crate) fn emit(&self, e: Event) {
         if self.inner.pending_events.load(Ordering::Relaxed) >= MAX_PENDING_EVENTS {
-            warn!("event dropped, the consumer is not reading events: {e:?}");
+            // The event itself is not printed: it may hold what a node reported.
+            warn!("event dropped, the consumer is not reading events");
+            let _ = e;
             return;
         }
         if self.inner.events.send(e).is_ok() {
@@ -949,6 +960,61 @@ impl Controller {
         }
     }
 
+    /// A Nonce Report from a node: the answer to our Nonce Get, or the node
+    /// saying it could not decrypt our last frame.
+    fn on_s2_nonce_report(&self, node: NodeId, frame: &[u8]) {
+        let asked = self
+            .inner
+            .waiters
+            .lock()
+            .expect("waiters lock")
+            .iter()
+            .any(|w| w.node == node && w.tx.live() && (w.matcher)(&Inbound::S2Nonce));
+        let sos = frame.get(3).is_some_and(|f| f & 0x01 != 0);
+        // Both sides could not read each other: our frame and the node's
+        // crossed, the node was already told to resynchronize with our
+        // nonce, and now it asks us to use its own. If both gave way, each
+        // would build a SPAN the other does not hold, forever. The
+        // controller keeps its nonce: the node's retry arrives on it, and
+        // our lost frame follows on the SPAN that retry makes (or after a
+        // Nonce Get of our own, which the node's answer to is then taken).
+        let crossed = sos && !asked && self.s2(node).lock().expect("lock").awaits_span(node);
+        if !crossed {
+            let r = self
+                .s2(node)
+                .lock()
+                .expect("lock")
+                .handle_nonce_report(node, frame);
+            if let Err(e) = r {
+                debug!(node, "nonce report: {e}");
+                return;
+            }
+            if self.deliver(node, Inbound::S2Nonce) || !sos {
+                return;
+            }
+        }
+        // The node could not decrypt our last frame: send it once more, and
+        // only once, so two sides that keep missing each other stop.
+        let last = {
+            let mut rt = self.inner.runtime.lock().expect("lock");
+            rt.get_mut(&node).and_then(|r| r.last_s2.take())
+        };
+        let Some((bytes, key, at)) = last else { return };
+        if at.elapsed() >= Duration::from_secs(3) {
+            return;
+        }
+        debug!(node, crossed, "re-sending after an S2 resync");
+        let c = self.clone();
+        tokio::spawn(async move {
+            if crossed {
+                tokio::time::sleep(Duration::from_millis(150)).await;
+            }
+            if let Err(e) = c.send_s2(node, bytes, key, false).await {
+                debug!(node, "re-send: {e}");
+            }
+        });
+    }
+
     /// Unwraps a received frame and acts on it.
     async fn on_application_command(&self, ac: ApplicationCommand) {
         let node = ac.source;
@@ -1024,30 +1090,7 @@ impl Controller {
                     return;
                 }
                 (0x9f, Some(0x02)) => {
-                    let r = self
-                        .s2(node)
-                        .lock()
-                        .expect("lock")
-                        .handle_nonce_report(node, &frame);
-                    match r {
-                        Ok(report) => {
-                            let ours = self.deliver(node, Inbound::S2Nonce);
-                            if !ours && report.sos {
-                                // The node could not decrypt our last frame: send it once more on the new SPAN.
-                                let last = {
-                                    let mut rt = self.inner.runtime.lock().expect("lock");
-                                    rt.get_mut(&node).and_then(|r| r.last_s2.take())
-                                };
-                                if let Some((bytes, key, at)) = last {
-                                    if at.elapsed() < Duration::from_secs(3) {
-                                        debug!(node, "re-sending after an S2 resync");
-                                        self.send_detached(node, bytes, TxSecurity::S2(key));
-                                    }
-                                }
-                            }
-                        }
-                        Err(e) => debug!(node, "nonce report: {e}"),
-                    }
+                    self.on_s2_nonce_report(node, &frame);
                     return;
                 }
                 (0x9f, Some(0x03)) => {
@@ -1459,8 +1502,33 @@ impl Controller {
         }
     }
 
+    /// Sends one S2 frame under the node's lock. `remember` keeps it for one
+    /// re-send, should the node not be able to decrypt it.
+    async fn send_s2(
+        &self,
+        node: NodeId,
+        bytes: Vec<u8>,
+        key: KeyId,
+        remember: bool,
+    ) -> Result<(), Error> {
+        let lock = self.node_lock(node);
+        let _g = lock.lock().await;
+        let frame = self.s2_encrypt(node, &bytes, key).await?;
+        if remember {
+            let mut rt = self.inner.runtime.lock().expect("lock");
+            rt.entry(node).or_default().last_s2 = Some((bytes, key, Instant::now()));
+        }
+        self.transmit(node, frame).await
+    }
+
     async fn s2_encrypt(&self, node: NodeId, bytes: &[u8], key: KeyId) -> Result<Vec<u8>, Error> {
-        for attempt in 0..3 {
+        // A nonce just received is lost again when a frame from the node
+        // crosses ours and cannot be read (a lock reports while it is being
+        // commanded): the node is answered with our own nonce, which
+        // replaces the one we held. So ask again, a little later each time,
+        // until the node's burst is over.
+        const ATTEMPTS: u32 = 6;
+        for attempt in 0..ATTEMPTS {
             let r = self.s2(node).lock().expect("lock").encrypt(
                 node,
                 bytes,
@@ -1471,7 +1539,11 @@ impl Controller {
             );
             match r {
                 Ok(f) => return Ok(f),
-                Err(zwave_security::Error::NoSpan) if attempt < 2 => {
+                Err(zwave_security::Error::NoSpan) if attempt + 1 < ATTEMPTS => {
+                    if attempt > 0 {
+                        debug!(node, attempt, "the S2 nonce was lost to a crossing frame");
+                        tokio::time::sleep(Duration::from_millis(40 * u64::from(attempt))).await;
+                    }
                     let (_g, rx) = self.wait_for(node, true, |i| matches!(i, Inbound::S2Nonce));
                     let get = self
                         .s2(node)
@@ -1601,32 +1673,96 @@ impl Controller {
         endpoint: u8,
         cmd: &Command,
     ) -> Result<u8, Error> {
+        match self.supervise(node, endpoint, cmd, None).await? {
+            Supervised::Success => Ok(0xff),
+            Supervised::Working => Ok(0x01),
+        }
+    }
+
+    /// Sends a command with Supervision. With `wait` the node is asked for
+    /// status updates, and a node that answers Working (a lock's motor is
+    /// running) is waited on for its final status, for that long; without
+    /// it the first status is returned. A node that fails the command gives
+    /// [`Error::Failed`], one that does not support it [`Error::NoSupport`].
+    pub async fn supervise(
+        &self,
+        node: NodeId,
+        endpoint: u8,
+        cmd: &Command,
+        wait: Option<Duration>,
+    ) -> Result<Supervised, Error> {
+        self.with_node(node, |_| ())
+            .ok_or(Error::UnknownNode(node))?;
         let session = self
             .inner
             .supervision_session
             .fetch_add(1, Ordering::Relaxed)
             & 0x3f;
         let get: Command = supervision::Get {
-            status_updates: false,
+            status_updates: wait.is_some(),
             session_id: session,
             command: cmd.encode(),
         }
         .into();
-        let reply = self
-            .request_with(node, endpoint, get, cmd.cc(), self.inner.cfg.request_timeout, move |c| {
-                matches!(c, Command::Supervision(supervision::Command::Report(r)) if r.session_id == session)
-            })
-            .await?;
-        let Command::Supervision(supervision::Command::Report(r)) = reply else {
-            unreachable!()
-        };
-        match r.status {
-            0xff | 0x01 => Ok(r.status),
-            0x00 => Err(Error::Controller(format!(
-                "node {node} does not support the command"
-            ))),
-            _ => Err(Error::Controller(format!("node {node} failed the command"))),
+        let _a = self.activity(node);
+        self.wait_awake(node).await;
+        let sec = self.resolve(node, endpoint, cmd.cc(), TxSecurity::Auto);
+        let bytes = wrap_endpoint(get.encode(), endpoint);
+        let (_g, mut rx) = self.subscribe(node, move |i| {
+            matches!(i, Inbound::Command { endpoint: ep, command: Command::Supervision(supervision::Command::Report(r)), .. } if *ep == endpoint && r.session_id == session)
+        });
+        let mut last = Error::Timeout(node);
+        for attempt in 0..2 {
+            match self.send_bytes(node, bytes.clone(), sec).await {
+                Ok(()) => {}
+                Err(err @ (Error::NoAck(_) | Error::TransmitFailed(..))) if attempt == 0 => {
+                    last = err;
+                    continue;
+                }
+                Err(err) => return Err(err),
+            }
+            let mut report =
+                match tokio::time::timeout(self.inner.cfg.request_timeout, rx.recv()).await {
+                    Ok(Some(Inbound::Command {
+                        command: Command::Supervision(supervision::Command::Report(r)),
+                        ..
+                    })) => r,
+                    Ok(_) => return Err(Error::Stopped),
+                    Err(_) => {
+                        debug!(node, attempt, "no supervision report for {}", cmd.name());
+                        last = Error::Timeout(node);
+                        continue;
+                    }
+                };
+            // From here the command ran: it is never sent again.
+            loop {
+                match report.status {
+                    0xff => return Ok(Supervised::Success),
+                    0x00 => return Err(Error::NoSupport(node)),
+                    0x01 => {
+                        let Some(w) = wait.filter(|_| report.more_status_updates) else {
+                            return Ok(Supervised::Working);
+                        };
+                        // The node says how long it expects to take; allow a margin.
+                        let told = report
+                            .duration
+                            .and_then(zwave_cc::decode_duration)
+                            .unwrap_or_default();
+                        let t = w.max(told + Duration::from_secs(2));
+                        report = match tokio::time::timeout(t, rx.recv()).await {
+                            Ok(Some(Inbound::Command {
+                                command: Command::Supervision(supervision::Command::Report(r)),
+                                ..
+                            })) => r,
+                            Ok(_) => return Err(Error::Stopped),
+                            Err(_) => return Ok(Supervised::Working),
+                        };
+                    }
+                    _ => return Err(Error::Failed(node)),
+                }
+            }
         }
+        Err(last)
     }
 
     /// Sends a command and waits for the reply `expect` accepts.
@@ -1733,6 +1869,13 @@ impl Controller {
     ) -> Result<(), Error> {
         let cmd = values::set_command(id, value)
             .ok_or(Error::Controller(format!("{} is not writable", id.key())))?;
+        // A lock has its own way: its bolt takes time and it reports on its own.
+        if let Command::DoorLock(zwave_cc::door_lock::Command::OperationSet(s)) = &cmd {
+            return self
+                .set_door_lock(id.node, id.endpoint, s.mode)
+                .await
+                .map(|_| ());
+        }
         let supervised = self
             .with_node(id.node, |r| {
                 r.endpoints

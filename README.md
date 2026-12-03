@@ -294,7 +294,8 @@ than keeping its own database, so device knowledge is shared, not forked.
 ## Roadmap
 
 - **Next:** more command classes: Central Scene, Thermostat (mode and
-  setpoint), Door Lock, Color Switch.
+  setpoint), Color Switch. Door Lock and User Code are in (see
+  `PATCH-NOTES.md`), not yet tried on a real lock.
 
 Questions go in [Discussions](https://github.com/pulzar-net/zwave-bridge/discussions); bugs and requests in [issues](https://github.com/pulzar-net/zwave-bridge/issues).
 

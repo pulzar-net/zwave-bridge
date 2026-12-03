@@ -4,9 +4,13 @@
 
 pub mod crc16;
 mod reader;
+mod secret;
 pub mod tables;
 pub mod transport_service;
+pub mod user_codes;
 mod value;
+
+pub use secret::Secret;
 
 pub use value::{decode_duration, encode_duration, Value};
 

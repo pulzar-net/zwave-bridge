@@ -544,6 +544,96 @@
         }
       }
     },
+    "lockRequest": {
+      "address": "zwave/bridge/request/lock",
+      "description": "Lock or unlock a door lock; the answer comes when the bolt has moved.",
+      "messages": {
+        "LockRequest": {
+          "$ref": "#/components/messages/LockRequest"
+        }
+      }
+    },
+    "lockResponse": {
+      "address": "zwave/bridge/response/lock",
+      "description": "The answer to `lock`.",
+      "messages": {
+        "LockResponse": {
+          "$ref": "#/components/messages/LockResponse"
+        }
+      }
+    },
+    "setUserCodeRequest": {
+      "address": "zwave/bridge/request/set_user_code",
+      "description": "Set a lock's user code. The payload holds the code: restrict the topic and never retain it.",
+      "messages": {
+        "SetUserCodeRequest": {
+          "$ref": "#/components/messages/SetUserCodeRequest"
+        }
+      }
+    },
+    "setUserCodeResponse": {
+      "address": "zwave/bridge/response/set_user_code",
+      "description": "The answer to `set_user_code`.",
+      "messages": {
+        "SetUserCodeResponse": {
+          "$ref": "#/components/messages/SetUserCodeResponse"
+        }
+      }
+    },
+    "clearUserCodeRequest": {
+      "address": "zwave/bridge/request/clear_user_code",
+      "description": "Clear a lock's user code slot; slot 0 clears every slot.",
+      "messages": {
+        "ClearUserCodeRequest": {
+          "$ref": "#/components/messages/ClearUserCodeRequest"
+        }
+      }
+    },
+    "clearUserCodeResponse": {
+      "address": "zwave/bridge/response/clear_user_code",
+      "description": "The answer to `clear_user_code`.",
+      "messages": {
+        "ClearUserCodeResponse": {
+          "$ref": "#/components/messages/ClearUserCodeResponse"
+        }
+      }
+    },
+    "userCodeRequest": {
+      "address": "zwave/bridge/request/user_code",
+      "description": "Ask whether a user code slot is in use. The code is never given.",
+      "messages": {
+        "UserCodeRequest": {
+          "$ref": "#/components/messages/UserCodeRequest"
+        }
+      }
+    },
+    "userCodeResponse": {
+      "address": "zwave/bridge/response/user_code",
+      "description": "The answer to `user_code`.",
+      "messages": {
+        "UserCodeResponse": {
+          "$ref": "#/components/messages/UserCodeResponse"
+        }
+      }
+    },
+    "refreshRequest": {
+      "address": "zwave/bridge/request/refresh",
+      "description": "Read a node's state now: a lock's bolt and the battery level.",
+      "messages": {
+        "RefreshRequest": {
+          "$ref": "#/components/messages/RefreshRequest"
+        }
+      }
+    },
+    "refreshResponse": {
+      "address": "zwave/bridge/response/refresh",
+      "description": "The answer to `refresh`.",
+      "messages": {
+        "RefreshResponse": {
+          "$ref": "#/components/messages/RefreshResponse"
+        }
+      }
+    },
     "homeAssistantDiscovery": {
       "address": "homeassistant/{component}/{node_id}/{object_id}/config",
       "description": "Home Assistant MQTT discovery: one retained config per value, sent the first time the value is reported after the bridge connects. Only with `homeassistant.enabled`.",
@@ -559,7 +649,8 @@
             "sensor",
             "binary_sensor",
             "switch",
-            "light"
+            "light",
+            "lock"
           ]
         },
         "node_id": {
@@ -1422,6 +1513,191 @@
           "retain": false
         }
       }
+    },
+    "receiveLock": {
+      "action": "receive",
+      "channel": {
+        "$ref": "#/channels/lockRequest"
+      },
+      "summary": "Lock or unlock a door",
+      "description": "Read from any client; the answer comes on the matching response channel.",
+      "messages": [
+        {
+          "$ref": "#/channels/lockRequest/messages/LockRequest"
+        }
+      ],
+      "bindings": {
+        "mqtt": {
+          "qos": 1
+        }
+      }
+    },
+    "sendLock": {
+      "action": "send",
+      "channel": {
+        "$ref": "#/channels/lockResponse"
+      },
+      "summary": "The door is locked or unlocked",
+      "description": "Published once per request, echoing its `transaction`. Not retained.",
+      "messages": [
+        {
+          "$ref": "#/channels/lockResponse/messages/LockResponse"
+        }
+      ],
+      "bindings": {
+        "mqtt": {
+          "qos": 1,
+          "retain": false
+        }
+      }
+    },
+    "receiveSetUserCode": {
+      "action": "receive",
+      "channel": {
+        "$ref": "#/channels/setUserCodeRequest"
+      },
+      "summary": "Set a lock's user code",
+      "description": "Read from any client; the answer comes on the matching response channel.",
+      "messages": [
+        {
+          "$ref": "#/channels/setUserCodeRequest/messages/SetUserCodeRequest"
+        }
+      ],
+      "bindings": {
+        "mqtt": {
+          "qos": 1
+        }
+      }
+    },
+    "sendSetUserCode": {
+      "action": "send",
+      "channel": {
+        "$ref": "#/channels/setUserCodeResponse"
+      },
+      "summary": "The user code is set",
+      "description": "Published once per request, echoing its `transaction`. Not retained.",
+      "messages": [
+        {
+          "$ref": "#/channels/setUserCodeResponse/messages/SetUserCodeResponse"
+        }
+      ],
+      "bindings": {
+        "mqtt": {
+          "qos": 1,
+          "retain": false
+        }
+      }
+    },
+    "receiveClearUserCode": {
+      "action": "receive",
+      "channel": {
+        "$ref": "#/channels/clearUserCodeRequest"
+      },
+      "summary": "Clear a lock's user code",
+      "description": "Read from any client; the answer comes on the matching response channel.",
+      "messages": [
+        {
+          "$ref": "#/channels/clearUserCodeRequest/messages/ClearUserCodeRequest"
+        }
+      ],
+      "bindings": {
+        "mqtt": {
+          "qos": 1
+        }
+      }
+    },
+    "sendClearUserCode": {
+      "action": "send",
+      "channel": {
+        "$ref": "#/channels/clearUserCodeResponse"
+      },
+      "summary": "The user code is cleared",
+      "description": "Published once per request, echoing its `transaction`. Not retained.",
+      "messages": [
+        {
+          "$ref": "#/channels/clearUserCodeResponse/messages/ClearUserCodeResponse"
+        }
+      ],
+      "bindings": {
+        "mqtt": {
+          "qos": 1,
+          "retain": false
+        }
+      }
+    },
+    "receiveUserCode": {
+      "action": "receive",
+      "channel": {
+        "$ref": "#/channels/userCodeRequest"
+      },
+      "summary": "Read a user code slot's status",
+      "description": "Read from any client; the answer comes on the matching response channel.",
+      "messages": [
+        {
+          "$ref": "#/channels/userCodeRequest/messages/UserCodeRequest"
+        }
+      ],
+      "bindings": {
+        "mqtt": {
+          "qos": 1
+        }
+      }
+    },
+    "sendUserCode": {
+      "action": "send",
+      "channel": {
+        "$ref": "#/channels/userCodeResponse"
+      },
+      "summary": "The slot's status",
+      "description": "Published once per request, echoing its `transaction`. Not retained.",
+      "messages": [
+        {
+          "$ref": "#/channels/userCodeResponse/messages/UserCodeResponse"
+        }
+      ],
+      "bindings": {
+        "mqtt": {
+          "qos": 1,
+          "retain": false
+        }
+      }
+    },
+    "receiveRefresh": {
+      "action": "receive",
+      "channel": {
+        "$ref": "#/channels/refreshRequest"
+      },
+      "summary": "Read a node's state now",
+      "description": "Read from any client; the answer comes on the matching response channel.",
+      "messages": [
+        {
+          "$ref": "#/channels/refreshRequest/messages/RefreshRequest"
+        }
+      ],
+      "bindings": {
+        "mqtt": {
+          "qos": 1
+        }
+      }
+    },
+    "sendRefresh": {
+      "action": "send",
+      "channel": {
+        "$ref": "#/channels/refreshResponse"
+      },
+      "summary": "The node's state",
+      "description": "Published once per request, echoing its `transaction`. Not retained.",
+      "messages": [
+        {
+          "$ref": "#/channels/refreshResponse/messages/RefreshResponse"
+        }
+      ],
+      "bindings": {
+        "mqtt": {
+          "qos": 1,
+          "retain": false
+        }
+      }
     }
   },
   "components": {
@@ -2233,6 +2509,16 @@
                 "null"
               ],
               "description": "The unit, such as `°C`, `%` or `kWh`."
+            },
+            "user_id": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "description": "For a lock's Access Control notification about a user code (a keypad\nlock or unlock, a code added or deleted): the user code slot. The\ncode is never published.",
+              "format": "uint16",
+              "minimum": 0,
+              "maximum": 65535
             }
           },
           "required": [
@@ -2317,7 +2603,7 @@
             },
             "frame": {
               "type": "string",
-              "description": "The command as received, hex."
+              "description": "The command as received, hex. Empty for a User Code command: its\nframe may hold a code, which the bridge never publishes."
             }
           },
           "required": [
@@ -2367,7 +2653,7 @@
                 "string",
                 "null"
               ],
-              "description": "The value's `/set` topic, for switches and lights."
+              "description": "The value's `/set` topic, for switches, lights and locks."
             },
             "value_template": {
               "type": [
@@ -2584,6 +2870,17 @@
               ],
               "description": "What went wrong, when `ok` is `false`."
             },
+            "error_kind": {
+              "description": "What kind of thing went wrong, for a program to act on. The\nlock requests give it; the other requests leave it out.",
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/ErrorKind"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
             "transaction": {
               "description": "The request's `transaction`, echoed when it had one."
             }
@@ -2652,6 +2949,17 @@
               ],
               "description": "What went wrong, when `ok` is `false`."
             },
+            "error_kind": {
+              "description": "What kind of thing went wrong, for a program to act on. The\nlock requests give it; the other requests leave it out.",
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/ErrorKind"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
             "transaction": {
               "description": "The request's `transaction`, echoed when it had one."
             }
@@ -2699,6 +3007,17 @@
                 "null"
               ],
               "description": "What went wrong, when `ok` is `false`."
+            },
+            "error_kind": {
+              "description": "What kind of thing went wrong, for a program to act on. The\nlock requests give it; the other requests leave it out.",
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/ErrorKind"
+                },
+                {
+                  "type": "null"
+                }
+              ]
             },
             "transaction": {
               "description": "The request's `transaction`, echoed when it had one."
@@ -2756,6 +3075,17 @@
               ],
               "description": "What went wrong, when `ok` is `false`."
             },
+            "error_kind": {
+              "description": "What kind of thing went wrong, for a program to act on. The\nlock requests give it; the other requests leave it out.",
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/ErrorKind"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
             "transaction": {
               "description": "The request's `transaction`, echoed when it had one."
             }
@@ -2811,6 +3141,17 @@
                 "null"
               ],
               "description": "What went wrong, when `ok` is `false`."
+            },
+            "error_kind": {
+              "description": "What kind of thing went wrong, for a program to act on. The\nlock requests give it; the other requests leave it out.",
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/ErrorKind"
+                },
+                {
+                  "type": "null"
+                }
+              ]
             },
             "transaction": {
               "description": "The request's `transaction`, echoed when it had one."
@@ -2899,6 +3240,17 @@
               ],
               "description": "What went wrong, when `ok` is `false`."
             },
+            "error_kind": {
+              "description": "What kind of thing went wrong, for a program to act on. The\nlock requests give it; the other requests leave it out.",
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/ErrorKind"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
             "transaction": {
               "description": "The request's `transaction`, echoed when it had one."
             }
@@ -2959,6 +3311,17 @@
               ],
               "description": "What went wrong, when `ok` is `false`."
             },
+            "error_kind": {
+              "description": "What kind of thing went wrong, for a program to act on. The\nlock requests give it; the other requests leave it out.",
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/ErrorKind"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
             "transaction": {
               "description": "The request's `transaction`, echoed when it had one."
             }
@@ -3013,6 +3376,17 @@
                 "null"
               ],
               "description": "What went wrong, when `ok` is `false`."
+            },
+            "error_kind": {
+              "description": "What kind of thing went wrong, for a program to act on. The\nlock requests give it; the other requests leave it out.",
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/ErrorKind"
+                },
+                {
+                  "type": "null"
+                }
+              ]
             },
             "transaction": {
               "description": "The request's `transaction`, echoed when it had one."
@@ -3071,6 +3445,17 @@
                 "null"
               ],
               "description": "What went wrong, when `ok` is `false`."
+            },
+            "error_kind": {
+              "description": "What kind of thing went wrong, for a program to act on. The\nlock requests give it; the other requests leave it out.",
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/ErrorKind"
+                },
+                {
+                  "type": "null"
+                }
+              ]
             },
             "transaction": {
               "description": "The request's `transaction`, echoed when it had one."
@@ -3136,6 +3521,17 @@
               ],
               "description": "What went wrong, when `ok` is `false`."
             },
+            "error_kind": {
+              "description": "What kind of thing went wrong, for a program to act on. The\nlock requests give it; the other requests leave it out.",
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/ErrorKind"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
             "transaction": {
               "description": "The request's `transaction`, echoed when it had one."
             }
@@ -3194,6 +3590,17 @@
                 "null"
               ],
               "description": "What went wrong, when `ok` is `false`."
+            },
+            "error_kind": {
+              "description": "What kind of thing went wrong, for a program to act on. The\nlock requests give it; the other requests leave it out.",
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/ErrorKind"
+                },
+                {
+                  "type": "null"
+                }
+              ]
             },
             "transaction": {
               "description": "The request's `transaction`, echoed when it had one."
@@ -3260,6 +3667,17 @@
                 "null"
               ],
               "description": "What went wrong, when `ok` is `false`."
+            },
+            "error_kind": {
+              "description": "What kind of thing went wrong, for a program to act on. The\nlock requests give it; the other requests leave it out.",
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/ErrorKind"
+                },
+                {
+                  "type": "null"
+                }
+              ]
             },
             "transaction": {
               "description": "The request's `transaction`, echoed when it had one."
@@ -3335,6 +3753,17 @@
                 "null"
               ],
               "description": "What went wrong, when `ok` is `false`."
+            },
+            "error_kind": {
+              "description": "What kind of thing went wrong, for a program to act on. The\nlock requests give it; the other requests leave it out.",
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/ErrorKind"
+                },
+                {
+                  "type": "null"
+                }
+              ]
             },
             "transaction": {
               "description": "The request's `transaction`, echoed when it had one."
@@ -3449,6 +3878,17 @@
               ],
               "description": "What went wrong, when `ok` is `false`."
             },
+            "error_kind": {
+              "description": "What kind of thing went wrong, for a program to act on. The\nlock requests give it; the other requests leave it out.",
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/ErrorKind"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
             "transaction": {
               "description": "The request's `transaction`, echoed when it had one."
             }
@@ -3524,6 +3964,17 @@
               ],
               "description": "What went wrong, when `ok` is `false`."
             },
+            "error_kind": {
+              "description": "What kind of thing went wrong, for a program to act on. The\nlock requests give it; the other requests leave it out.",
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/ErrorKind"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
             "transaction": {
               "description": "The request's `transaction`, echoed when it had one."
             }
@@ -3586,6 +4037,17 @@
               ],
               "description": "What went wrong, when `ok` is `false`."
             },
+            "error_kind": {
+              "description": "What kind of thing went wrong, for a program to act on. The\nlock requests give it; the other requests leave it out.",
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/ErrorKind"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
             "transaction": {
               "description": "The request's `transaction`, echoed when it had one."
             }
@@ -3595,6 +4057,528 @@
           ],
           "description": "The response to `topology`.\n\nA response is published once per request, to\n`bridge/response/<request>`, and is not retained. Requests that\nwait for a device answer when they finish.",
           "title": "TopologyResponse",
+          "$schema": "https://json-schema.org/draft/2020-12/schema"
+        }
+      },
+      "LockRequest": {
+        "name": "LockRequest",
+        "title": "LockRequest",
+        "summary": "Lock or unlock a door",
+        "contentType": "application/json",
+        "payload": {
+          "type": "object",
+          "properties": {
+            "node": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "description": "The node.",
+              "format": "uint16",
+              "minimum": 0,
+              "maximum": 65535,
+              "default": null
+            },
+            "locked": {
+              "type": [
+                "boolean",
+                "null"
+              ],
+              "description": "`true` to lock, `false` to unlock.",
+              "default": null
+            },
+            "endpoint": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "description": "The endpoint; 0, the root device, when left out.",
+              "format": "uint8",
+              "minimum": 0,
+              "maximum": 255,
+              "default": null
+            },
+            "transaction": {
+              "description": "Any value; the response echoes it, so a client can match the\ntwo."
+            }
+          },
+          "description": "Lock or unlock a door lock, on `bridge/request/lock`. The answer\ncomes when the bolt has moved, or when the lock says it could not.\n\nAn empty payload is the same as `{}`.",
+          "title": "LockRequest",
+          "$schema": "https://json-schema.org/draft/2020-12/schema"
+        }
+      },
+      "LockResponse": {
+        "name": "LockResponse",
+        "title": "LockResponse",
+        "summary": "The door is locked or unlocked",
+        "contentType": "application/json",
+        "payload": {
+          "type": "object",
+          "properties": {
+            "ok": {
+              "type": "boolean",
+              "description": "Whether it was done; when `false`, `error` says why."
+            },
+            "node": {
+              "type": "integer",
+              "description": "The node.",
+              "format": "uint16",
+              "minimum": 0,
+              "maximum": 65535
+            },
+            "locked": {
+              "type": "boolean",
+              "description": "Whether the door is locked now."
+            },
+            "mode": {
+              "type": "integer",
+              "description": "The Door Lock mode the lock reports: 255 secured, 0 unsecured.",
+              "format": "uint8",
+              "minimum": 0,
+              "maximum": 255
+            },
+            "error": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "What went wrong, when `ok` is `false`."
+            },
+            "error_kind": {
+              "description": "What kind of thing went wrong, for a program to act on. The\nlock requests give it; the other requests leave it out.",
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/ErrorKind"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "transaction": {
+              "description": "The request's `transaction`, echoed when it had one."
+            }
+          },
+          "required": [
+            "ok"
+          ],
+          "description": "The response to `lock`, once the bolt is where it was sent.\n`error_kind` is `rejected` when the lock failed the command (a\njammed bolt) and `unreachable` when it did not acknowledge.\n\nA response is published once per request, to\n`bridge/response/<request>`, and is not retained. Requests that\nwait for a device answer when they finish.",
+          "title": "LockResponse",
+          "$schema": "https://json-schema.org/draft/2020-12/schema"
+        }
+      },
+      "SetUserCodeRequest": {
+        "name": "SetUserCodeRequest",
+        "title": "SetUserCodeRequest",
+        "summary": "Set a lock's user code",
+        "contentType": "application/json",
+        "payload": {
+          "type": "object",
+          "properties": {
+            "node": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "description": "The node.",
+              "format": "uint16",
+              "minimum": 0,
+              "maximum": 65535,
+              "default": null
+            },
+            "slot": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "description": "The slot (user id), from 1.",
+              "format": "uint16",
+              "minimum": 0,
+              "maximum": 65535,
+              "default": null
+            },
+            "code": {
+              "description": "The code: 4 to 10 digits, as a string.",
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/UserCode"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null
+            },
+            "transaction": {
+              "description": "Any value; the response echoes it, so a client can match the\ntwo."
+            }
+          },
+          "description": "Set the user code of a slot, on `bridge/request/set_user_code`. The\npayload holds the code: keep the broker local or restrict the topic,\nand never retain the message.\n\nAn empty payload is the same as `{}`.",
+          "title": "SetUserCodeRequest",
+          "$schema": "https://json-schema.org/draft/2020-12/schema"
+        }
+      },
+      "SetUserCodeResponse": {
+        "name": "SetUserCodeResponse",
+        "title": "SetUserCodeResponse",
+        "summary": "The user code is set",
+        "contentType": "application/json",
+        "payload": {
+          "type": "object",
+          "properties": {
+            "ok": {
+              "type": "boolean",
+              "description": "Whether it was done; when `false`, `error` says why."
+            },
+            "node": {
+              "type": "integer",
+              "description": "The node.",
+              "format": "uint16",
+              "minimum": 0,
+              "maximum": 65535
+            },
+            "slot": {
+              "type": "integer",
+              "description": "The slot; 0 when every slot was cleared.",
+              "format": "uint16",
+              "minimum": 0,
+              "maximum": 65535
+            },
+            "error": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "What went wrong, when `ok` is `false`."
+            },
+            "error_kind": {
+              "description": "What kind of thing went wrong, for a program to act on. The\nlock requests give it; the other requests leave it out.",
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/ErrorKind"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "transaction": {
+              "description": "The request's `transaction`, echoed when it had one."
+            }
+          },
+          "required": [
+            "ok"
+          ],
+          "description": "The response to `set_user_code`, once the lock has stored the code.\n`error_kind` is `rejected` when the lock refused it, for one because\nanother slot holds the same code. Neither the response nor the\nerror ever holds the code.\n\nA response is published once per request, to\n`bridge/response/<request>`, and is not retained. Requests that\nwait for a device answer when they finish.",
+          "title": "SetUserCodeResponse",
+          "$schema": "https://json-schema.org/draft/2020-12/schema"
+        }
+      },
+      "ClearUserCodeRequest": {
+        "name": "ClearUserCodeRequest",
+        "title": "ClearUserCodeRequest",
+        "summary": "Clear a lock's user code",
+        "contentType": "application/json",
+        "payload": {
+          "type": "object",
+          "properties": {
+            "node": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "description": "The node.",
+              "format": "uint16",
+              "minimum": 0,
+              "maximum": 65535,
+              "default": null
+            },
+            "slot": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "description": "The slot, or 0 for all of them.",
+              "format": "uint16",
+              "minimum": 0,
+              "maximum": 65535,
+              "default": null
+            },
+            "transaction": {
+              "description": "Any value; the response echoes it, so a client can match the\ntwo."
+            }
+          },
+          "description": "Clear a user code slot, on `bridge/request/clear_user_code`; slot 0\nclears every slot.\n\nAn empty payload is the same as `{}`.",
+          "title": "ClearUserCodeRequest",
+          "$schema": "https://json-schema.org/draft/2020-12/schema"
+        }
+      },
+      "ClearUserCodeResponse": {
+        "name": "ClearUserCodeResponse",
+        "title": "ClearUserCodeResponse",
+        "summary": "The user code is cleared",
+        "contentType": "application/json",
+        "payload": {
+          "type": "object",
+          "properties": {
+            "ok": {
+              "type": "boolean",
+              "description": "Whether it was done; when `false`, `error` says why."
+            },
+            "node": {
+              "type": "integer",
+              "description": "The node.",
+              "format": "uint16",
+              "minimum": 0,
+              "maximum": 65535
+            },
+            "slot": {
+              "type": "integer",
+              "description": "The slot; 0 when every slot was cleared.",
+              "format": "uint16",
+              "minimum": 0,
+              "maximum": 65535
+            },
+            "error": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "What went wrong, when `ok` is `false`."
+            },
+            "error_kind": {
+              "description": "What kind of thing went wrong, for a program to act on. The\nlock requests give it; the other requests leave it out.",
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/ErrorKind"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "transaction": {
+              "description": "The request's `transaction`, echoed when it had one."
+            }
+          },
+          "required": [
+            "ok"
+          ],
+          "description": "The response to `clear_user_code`.\n\nA response is published once per request, to\n`bridge/response/<request>`, and is not retained. Requests that\nwait for a device answer when they finish.",
+          "title": "ClearUserCodeResponse",
+          "$schema": "https://json-schema.org/draft/2020-12/schema"
+        }
+      },
+      "UserCodeRequest": {
+        "name": "UserCodeRequest",
+        "title": "UserCodeRequest",
+        "summary": "Read a user code slot's status",
+        "contentType": "application/json",
+        "payload": {
+          "type": "object",
+          "properties": {
+            "node": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "description": "The node.",
+              "format": "uint16",
+              "minimum": 0,
+              "maximum": 65535,
+              "default": null
+            },
+            "slot": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "description": "The slot, from 1.",
+              "format": "uint16",
+              "minimum": 0,
+              "maximum": 65535,
+              "default": null
+            },
+            "transaction": {
+              "description": "Any value; the response echoes it, so a client can match the\ntwo."
+            }
+          },
+          "description": "Ask what a user code slot holds, on `bridge/request/user_code`. The\nanswer says whether the slot is in use, never the code.\n\nAn empty payload is the same as `{}`.",
+          "title": "UserCodeRequest",
+          "$schema": "https://json-schema.org/draft/2020-12/schema"
+        }
+      },
+      "UserCodeResponse": {
+        "name": "UserCodeResponse",
+        "title": "UserCodeResponse",
+        "summary": "The slot's status",
+        "contentType": "application/json",
+        "payload": {
+          "type": "object",
+          "properties": {
+            "ok": {
+              "type": "boolean",
+              "description": "Whether it was done; when `false`, `error` says why."
+            },
+            "node": {
+              "type": "integer",
+              "description": "The node.",
+              "format": "uint16",
+              "minimum": 0,
+              "maximum": 65535
+            },
+            "slot": {
+              "type": "integer",
+              "description": "The slot.",
+              "format": "uint16",
+              "minimum": 0,
+              "maximum": 65535
+            },
+            "status": {
+              "type": "string",
+              "description": "`available` (empty), `occupied`, `disabled`, `messaging`,\n`passage_mode`, `not_available` or `other`."
+            },
+            "slots": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "description": "The number of slots the lock has, when the interview found it.",
+              "format": "uint16",
+              "minimum": 0,
+              "maximum": 65535
+            },
+            "error": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "What went wrong, when `ok` is `false`."
+            },
+            "error_kind": {
+              "description": "What kind of thing went wrong, for a program to act on. The\nlock requests give it; the other requests leave it out.",
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/ErrorKind"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "transaction": {
+              "description": "The request's `transaction`, echoed when it had one."
+            }
+          },
+          "required": [
+            "ok"
+          ],
+          "description": "The response to `user_code`.\n\nA response is published once per request, to\n`bridge/response/<request>`, and is not retained. Requests that\nwait for a device answer when they finish.",
+          "title": "UserCodeResponse",
+          "$schema": "https://json-schema.org/draft/2020-12/schema"
+        }
+      },
+      "RefreshRequest": {
+        "name": "RefreshRequest",
+        "title": "RefreshRequest",
+        "summary": "Read a node's state now",
+        "contentType": "application/json",
+        "payload": {
+          "type": "object",
+          "properties": {
+            "node": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "description": "The node.",
+              "format": "uint16",
+              "minimum": 0,
+              "maximum": 65535,
+              "default": null
+            },
+            "transaction": {
+              "description": "Any value; the response echoes it, so a client can match the\ntwo."
+            }
+          },
+          "description": "Ask a node for its state now, on `bridge/request/refresh`: a lock's\nbolt and the battery level. The values are published as usual, and\nthe answer holds them too.\n\nAn empty payload is the same as `{}`.",
+          "title": "RefreshRequest",
+          "$schema": "https://json-schema.org/draft/2020-12/schema"
+        }
+      },
+      "RefreshResponse": {
+        "name": "RefreshResponse",
+        "title": "RefreshResponse",
+        "summary": "The node's state",
+        "contentType": "application/json",
+        "payload": {
+          "type": "object",
+          "properties": {
+            "ok": {
+              "type": "boolean",
+              "description": "Whether it was done; when `false`, `error` says why."
+            },
+            "node": {
+              "type": "integer",
+              "description": "The node.",
+              "format": "uint16",
+              "minimum": 0,
+              "maximum": 65535
+            },
+            "locked": {
+              "type": [
+                "boolean",
+                "null"
+              ],
+              "description": "Whether the door is locked; `null` for a node that is not a lock."
+            },
+            "mode": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "description": "The Door Lock mode; `null` for a node that is not a lock.",
+              "format": "uint8",
+              "minimum": 0,
+              "maximum": 255
+            },
+            "battery": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "description": "The battery level in percent; `null` for a node without a battery.",
+              "format": "uint8",
+              "minimum": 0,
+              "maximum": 255
+            },
+            "error": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "What went wrong, when `ok` is `false`."
+            },
+            "error_kind": {
+              "description": "What kind of thing went wrong, for a program to act on. The\nlock requests give it; the other requests leave it out.",
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/ErrorKind"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "transaction": {
+              "description": "The request's `transaction`, echoed when it had one."
+            }
+          },
+          "required": [
+            "ok"
+          ],
+          "description": "The response to `refresh`.\n\nA response is published once per request, to\n`bridge/response/<request>`, and is not retained. Requests that\nwait for a device answer when they finish.",
+          "title": "RefreshResponse",
           "$schema": "https://json-schema.org/draft/2020-12/schema"
         }
       }
@@ -3957,6 +4941,26 @@
             "format": "uint8",
             "minimum": 0,
             "maximum": 255
+          },
+          "user_codes": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "A lock's number of user code slots.",
+            "format": "uint16",
+            "minimum": 0,
+            "maximum": 65535
+          },
+          "door_components": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "The door components a lock reports on, as bits: 0 door, 1 bolt,\n2 latch (Door Lock version 4).",
+            "format": "uint8",
+            "minimum": 0,
+            "maximum": 255
           }
         },
         "description": "What an endpoint's command classes reported in the interview. Empty\nentries are left out."
@@ -4250,6 +5254,46 @@
           }
         ]
       },
+      "ErrorKind": {
+        "description": "What kind of error a failed request is.",
+        "oneOf": [
+          {
+            "type": "string",
+            "description": "The request's arguments are wrong: a missing node, a slot out of\nrange, a code that is not 4 to 10 digits.",
+            "const": "invalid"
+          },
+          {
+            "type": "string",
+            "description": "There is no such node.",
+            "const": "unknown_node"
+          },
+          {
+            "type": "string",
+            "description": "The node does not have the command class, or says it does not\nsupport the command.",
+            "const": "unsupported"
+          },
+          {
+            "type": "string",
+            "description": "The node did not acknowledge: out of range, without power, or gone.",
+            "const": "unreachable"
+          },
+          {
+            "type": "string",
+            "description": "The node acknowledged and did not answer in time.",
+            "const": "timeout"
+          },
+          {
+            "type": "string",
+            "description": "The node received the command and failed it: a jammed bolt, a user\ncode the lock refuses (for one, a code another slot holds).",
+            "const": "rejected"
+          },
+          {
+            "type": "string",
+            "description": "Anything else.",
+            "const": "failed"
+          }
+        ]
+      },
       "TopologyNode": {
         "type": "object",
         "properties": {
@@ -4304,6 +5348,10 @@
           "listening"
         ],
         "description": "A node in the mesh."
+      },
+      "UserCode": {
+        "type": "string",
+        "description": "A user code: 4 to 10 digits, as a string. It is a credential: it prints\nas `<redacted>`, the bridge logs the slot and never the code, and no\ntopic the bridge publishes holds one."
       }
     }
   }

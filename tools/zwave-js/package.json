@@ -1,0 +1,21 @@
+{
+  "name": "zwave-bridge-zwave-js-crosstest",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Cross-test harness: zwave-js as ground truth for the Rust Z-Wave stack (golden vectors + mock lock stack).",
+  "scripts": {
+    "gen-vectors": "node gen-vectors.mjs",
+    "mock-stack": "./run-mock-stack.sh"
+  },
+  "dependencies": {
+    "@zwave-js/cc": "15.32.4",
+    "@zwave-js/core": "15.32.4",
+    "@zwave-js/server": "3.12.0",
+    "@zwave-js/shared": "15.32.4",
+    "@zwave-js/testing": "15.32.4",
+    "mqtt": "5.14.1",
+    "ws": "8.18.3",
+    "zwave-js": "15.32.4"
+  }
+}

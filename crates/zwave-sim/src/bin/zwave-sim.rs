@@ -1,9 +1,13 @@
 //! `zwave-sim`: a simulated Z-Wave controller on a TCP port, with a switch,
-//! a sleeping S0 sensor, an S2 sensor and a SmartStart sensor. Point a host
-//! at `tcp://127.0.0.1:<port>`.
+//! a sleeping S0 sensor, an S2 sensor, a SmartStart sensor and two door
+//! locks (`lock`: S2 Access Control with Supervision; `oldlock`: without).
+//! Point a host at `tcp://127.0.0.1:<port>`.
 //!
 //! Type on stdin to act on the nodes: `press <name>`, `wake <name>`,
-//! `power <name>`, `temp <name> <celsius>`, `motion <name>`, `dsk <name>`.
+//! `power <name>`, `temp <name> <celsius>`, `motion <name>`, `dsk <name>`,
+//! and for the locks `keypad <name> <code>`, `turn <name> lock|unlock`,
+//! `jam <name> on|off`, `battery <name> <percent>`, `off <name>` and
+//! `on <name>` (batteries out and in), `tamper <name>`.
 //! The simulator keeps running when stdin ends; stop it with a signal.
 
 use tokio::io::AsyncBufReadExt;
@@ -36,6 +40,8 @@ async fn main() -> std::io::Result<()> {
             ],
         ),
         NodeSpec::smartstart_sensor("smartstart"),
+        NodeSpec::lock("lock"),
+        NodeSpec::lock_v1("oldlock"),
     ];
     for s in &specs {
         println!("{:<11} DSK {}", s.name, s.dsk());
@@ -71,7 +77,19 @@ async fn main() -> std::io::Result<()> {
                 Some(s) => println!("{}", s.dsk()),
                 None => println!("no node {n}"),
             },
-            _ => println!("press|wake|power|motion <name>, temp <name> <value>, dsk <name>"),
+            // The slot the code opened, never the code.
+            ["keypad", n, code] => println!("{:?}", h.keypad(n, code).await),
+            ["turn", n, to] => println!("{}", h.turn(n, *to == "lock").await),
+            ["jam", n, to] => println!("{}", h.jam(n, *to == "on").await),
+            ["battery", n, v] => println!("{}", h.set_battery(n, v.parse().unwrap_or(100)).await),
+            ["off", n] => println!("{}", h.power_off(n).await),
+            ["on", n] => println!("{}", h.restore_power(n).await),
+            ["tamper", n] => println!("{}", h.act(n, |x| x.tamper()).await),
+            _ => println!(
+                "press|wake|power|motion|dsk|off|on|tamper <name>, temp <name> <value>, \
+                 keypad <name> <code>, turn <name> lock|unlock, jam <name> on|off, \
+                 battery <name> <percent>"
+            ),
         }
     }
     // Stdin ended (a script's pipe or FIFO closed): keep serving the host

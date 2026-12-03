@@ -88,7 +88,8 @@ answer when they finish.
 The requests are `include`, `exclude`, `stop`, `grant`, `validate_dsk`,
 `provision`, `unprovision`, `provisioning_list`, `reinterview`,
 `remove_failed`, `rename`, `topology`, `backup`, `restore`,
-`firmware_update` and `configure`. The
+`firmware_update`, `configure`, and for locks `lock`, `set_user_code`,
+`clear_user_code`, `user_code` and `refresh`. The
 [reference](/zwave-bridge/mqtt-reference.html) gives each one's fields and its response; the
 sections below cover the ones that need more than that.
 
@@ -141,6 +142,59 @@ in one parameter) are merged for you:
 mosquitto_pub -t zwave/bridge/request/configure -m '{"node": 5, "settings": {"3": 20, "41[0xf00]": 2}}'
 ```
 
+### Locks: `lock`, `set_user_code`, `clear_user_code`, `user_code`, `refresh`
+
+For a door lock (Door Lock and User Code command classes). Each answers
+once the lock has done it, and a failure carries an `error_kind` a program
+can act on: `invalid` (wrong arguments), `unknown_node`, `unsupported`,
+`unreachable` (the lock did not acknowledge), `timeout`, `rejected` (the
+lock received the command and failed it) or `failed`.
+
+```sh
+mosquitto_pub -t zwave/bridge/request/lock -m '{"node": 7, "locked": true}'
+mosquitto_pub -t zwave/bridge/request/set_user_code -m '{"node": 7, "slot": 3, "code": "4821"}'
+mosquitto_pub -t zwave/bridge/request/clear_user_code -m '{"node": 7, "slot": 3}'
+mosquitto_pub -t zwave/bridge/request/user_code -m '{"node": 7, "slot": 3}'
+mosquitto_pub -t zwave/bridge/request/refresh -m '{"node": 7}'
+```
+
+```json
+{ "node": 7, "locked": true, "mode": 255, "ok": true }
+{ "ok": false, "error": "node 7 failed the command", "error_kind": "rejected" }
+```
+
+`lock` sends a supervised Door Lock Operation Set, waits for the bolt and
+answers with the mode the lock reports; a jammed bolt is `rejected`. A lock
+without Supervision is read back instead.
+
+`set_user_code` takes a slot from 1 and a code of 4 to 10 digits as a
+string. A code the lock refuses, for one because another slot holds it, is
+`rejected`. `clear_user_code` with slot 0 clears every slot. `user_code`
+says whether a slot is `available` or `occupied`, and how many slots the
+lock has.
+
+User codes are credentials. The bridge never logs, stores or publishes
+one: `user_code` gives a status only, errors do not quote the request, and
+a User Code command a lock sends appears on `nodes/<id>/command` without
+its frame. The request to `set_user_code` does hold the code, so keep the
+broker on the same machine or restrict that topic with an ACL, and never
+publish it retained.
+
+What the lock does by itself arrives as values: `door_lock/locked`
+(`true` or `false`), `door_lock/mode`, `door_lock/door`, `door_lock/bolt`,
+`door_lock/latch`, `battery/level`, and the Access Control notifications
+`notification/access_control_event` (manual, keypad, RF and auto lock and
+unlock, codes added and deleted), `notification/access_control_lock_state`
+(jammed) and `notification/access_control_keypad_state`. A notification
+about a user code carries the slot as `user_id`:
+
+```json
+{ "time": 1795137000000, "label": "Access Control", "value": 6, "state": "Keypad unlock operation", "user_id": 3 }
+```
+
+A notification is an event, retained like every value: compare `time` to
+tell a new one from the retained one you get on subscribing.
+
 ## Node topics
 
 ### `nodes/<id>`
@@ -174,7 +228,9 @@ the event's id with its name in `state`, as on
 
 ### `nodes/<id>/<value>/set`
 
-Set a writable value (switches and dimmers). `ON` or `TRUE` turns a
+Set a writable value (switches, dimmers and locks). For a lock's
+`door_lock/locked`, `LOCK`, `ON` or `true` locks and `UNLOCK`, `OFF` or
+`false` unlocks; use the `lock` request when you need the outcome. `ON` or `TRUE` turns a
 switch on and a dimmer on at its last level; `OFF` or `FALSE` turns either
 off; a number turns a switch on unless it is 0 and sets a dimmer to that
 level, 0 to 99. The value can also come as `{"value": ...}`.
@@ -201,6 +257,8 @@ a wall controller, with the command's name and its frame in hex:
 ```json
 { "endpoint": 0, "cc": 32, "command": "basic.set", "frame": "2001ff" }
 ```
+
+`frame` is empty for User Code commands, which can hold a code.
 
 ## Home Assistant topics
 
