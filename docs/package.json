@@ -9,8 +9,8 @@
   },
   "dependencies": {
     "@astrojs/starlight": "0.43.2",
-    "@pulzr/docs-theme": "0.6.6",
+    "@pulzr/docs-theme": "0.6.7",
     "@scalar/api-reference": "1.82.1",
-    "astro": "7.4.13"
+    "astro": "7.4.14"
   }
 }
