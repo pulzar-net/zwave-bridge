@@ -1003,7 +1003,8 @@ pub enum BridgeEvent {
 #[cfg_attr(feature = "unstable-asyncapi-docs", derive(JsonSchema))]
 pub enum ErrorKind {
     /// The request's arguments are wrong: a missing node, a slot out of
-    /// range, a code that is not 4 to 10 digits.
+    /// range, a code of the wrong length or with a key the lock does not
+    /// have, a setting the device file does not allow.
     #[serde(rename = "invalid")]
     Invalid,
     /// There is no such node.
@@ -1042,6 +1043,14 @@ impl RequestError {
     pub fn invalid(error: impl Into<String>) -> Self {
         RequestError {
             kind: ErrorKind::Invalid,
+            error: error.into(),
+        }
+    }
+
+    /// Anything else.
+    pub fn failed(error: impl Into<String>) -> Self {
+        RequestError {
+            kind: ErrorKind::Failed,
             error: error.into(),
         }
     }
@@ -1085,8 +1094,7 @@ macro_rules! response {
             /// What went wrong, when `ok` is `false`.
             #[serde(default, skip_serializing_if = "Option::is_none")]
             pub error: Option<String>,
-            /// What kind of thing went wrong, for a program to act on. The
-            /// lock requests give it; the other requests leave it out.
+            /// What kind of thing went wrong, for a program to act on.
             #[serde(default, skip_serializing_if = "Option::is_none")]
             pub error_kind: Option<ErrorKind>,
             /// The request's `transaction`, echoed when it had one.
@@ -1095,14 +1103,6 @@ macro_rules! response {
         }
 
         impl $name {
-            /// The response to a request with `transaction`.
-            pub fn new(result: Result<$data, String>, transaction: Option<Json>) -> Self {
-                match result {
-                    Ok(data) => $name { ok: true, data: Some(data), error: None, error_kind: None, transaction },
-                    Err(error) => $name { ok: false, data: None, error: Some(error), error_kind: None, transaction },
-                }
-            }
-
             /// The response to a request with `transaction`, saying what
             /// kind of error a failure is.
             pub fn of(result: Result<$data, RequestError>, transaction: Option<Json>) -> Self {
@@ -1571,9 +1571,9 @@ response!(
 // ---------------------------------------------------------------------------
 // Locks
 
-/// A user code: 4 to 10 digits, as a string. It is a credential: it prints
-/// as `<redacted>`, the bridge logs the slot and never the code, and no
-/// topic the bridge publishes holds one.
+/// A user code: 4 to 10 characters, as a string. It is a credential: it
+/// prints as `<redacted>`, the bridge logs the slot and never the code, and
+/// no topic the bridge publishes holds one.
 #[derive(Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
 #[cfg_attr(feature = "unstable-asyncapi-docs", derive(JsonSchema))]
 #[serde(transparent)]
@@ -1628,7 +1628,8 @@ request!(
         node: Option<u16>,
         /// The slot (user id), from 1.
         slot: Option<u16>,
-        /// The code: 4 to 10 digits, as a string.
+        /// The code, as a string of 4 to 10 characters: digits, or any of
+        /// the keys the lock lists in its User Code version 2 capabilities.
         code: Option<UserCode>,
     }
 );
@@ -1871,7 +1872,7 @@ mod tests {
 
     #[test]
     fn responses_flatten_their_result() {
-        let ok = IncludeResponse::new(
+        let ok = IncludeResponse::of(
             Ok(IncludeData {
                 node: 5,
                 security: vec![SecurityClass::S2Authenticated],
@@ -1883,13 +1884,13 @@ mod tests {
             serde_json::to_value(ok).unwrap(),
             json!({"ok": true, "node": 5, "security": ["s2_authenticated"], "security_error": null, "transaction": "t-1"})
         );
-        let err = StopResponse::new(Err("no".into()), None);
+        let err = StopResponse::of(Err(RequestError::failed("no")), None);
         assert_eq!(
             serde_json::to_value(err).unwrap(),
-            json!({"ok": false, "error": "no"})
+            json!({"ok": false, "error": "no", "error_kind": "failed"})
         );
         assert_eq!(
-            serde_json::to_value(StopResponse::new(Ok(Empty {}), None)).unwrap(),
+            serde_json::to_value(StopResponse::of(Ok(Empty {}), None)).unwrap(),
             json!({"ok": true})
         );
     }

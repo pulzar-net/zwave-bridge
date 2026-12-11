@@ -701,6 +701,64 @@ async fn lock_over_mqtt() {
     let r = rig.request("lock", json!({ "node": node })).await;
     assert_eq!(r["error_kind"], "invalid", "{r}");
 
+    // The other requests say what kind of failure theirs is too.
+    let firmware = rig._dir.path().join("state/firmware");
+    std::fs::create_dir_all(&firmware).unwrap();
+    std::fs::write(firmware.join("lock.bin"), b"an image").unwrap();
+    for (name, body, kind) in [
+        ("rename", json!({ "node": 99, "name": "x" }), "unknown_node"),
+        ("rename", json!({ "node": "seven" }), "invalid"),
+        ("reinterview", json!({}), "invalid"),
+        ("remove_failed", json!({}), "invalid"),
+        ("provision", json!({}), "invalid"),
+        ("unprovision", json!({ "dsk": "1-2-3" }), "invalid"),
+        (
+            "configure",
+            json!({ "node": 99, "settings": { "1": 1 } }),
+            "unknown_node",
+        ),
+        ("restore", json!({ "file": "../nvm.bin" }), "invalid"),
+        ("restore", json!({ "file": "missing.bin" }), "failed"),
+        (
+            "firmware_update",
+            json!({ "node": node, "file": "../lock.bin" }),
+            "invalid",
+        ),
+        (
+            "firmware_update",
+            json!({ "node": 99, "file": "lock.bin" }),
+            "unknown_node",
+        ),
+        // The lock has no Firmware Update Meta Data.
+        (
+            "firmware_update",
+            json!({ "node": node, "file": "lock.bin" }),
+            "unsupported",
+        ),
+        ("no_such_request", json!({}), "invalid"),
+    ] {
+        let r = rig.request(name, body).await;
+        assert_eq!(
+            (&r["ok"], &r["error_kind"]),
+            (&json!(false), &json!(kind)),
+            "{name}: {r}"
+        );
+        assert!(r["error"].is_string(), "{name}: {r}");
+    }
+    // A payload that is not JSON has no transaction to echo.
+    rig.mark();
+    rig.publish("zwave/bridge/request/rename", "{").await;
+    let r = js(&rig
+        .since("the answer to a payload that is not JSON", |t, p| {
+            t == "zwave/bridge/response/rename" && js(p)["transaction"].is_null()
+        })
+        .await);
+    assert_eq!(
+        (&r["ok"], &r["error_kind"]),
+        (&json!(false), &json!("invalid")),
+        "{r}"
+    );
+
     // Nothing the bridge published, and nothing it stored, holds a code.
     let _ = rig.stop.send(());
     rig.bridge.await.unwrap().unwrap();

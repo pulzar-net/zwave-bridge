@@ -1903,7 +1903,12 @@ impl Controller {
     ) -> Result<(), Error> {
         use crate::device_config::plan_settings;
         use zwave_cc::configuration;
-        let bad = |e: crate::device_config::SettingsError| Error::Controller(e.to_string());
+        // A setting the caller got wrong is the caller's to fix; a parameter
+        // the device file gives no size for is not.
+        let bad = |e: crate::device_config::SettingsError| match e {
+            crate::device_config::SettingsError::Size(_) => Error::Controller(e.to_string()),
+            _ => Error::Invalid(e.to_string()),
+        };
         let first = plan_settings(config, settings, &|_| None).map_err(bad)?;
         let mut current: HashMap<u16, u32> = HashMap::new();
         for w in first.iter().filter(|w| w.needs_current) {
@@ -2009,7 +2014,7 @@ impl Controller {
         let mut params: Vec<(u16, Parts)> = Vec::new();
         for (key, value) in settings {
             let (p, mask) = parse_param_key(key)
-                .ok_or_else(|| Error::Controller(format!("bad parameter key {key}")))?;
+                .ok_or_else(|| Error::Invalid(format!("bad parameter key {key}")))?;
             if p > 255 {
                 return Err(Error::Controller(format!(
                     "parameter {p} needs Configuration version 3 bulk commands"

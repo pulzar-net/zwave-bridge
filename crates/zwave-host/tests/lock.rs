@@ -3,7 +3,8 @@
 //! codes (set, duplicate, clear, clear all), keypad and manual operation
 //! with the slot reported, a jam, the battery, a keypad lockout, and the
 //! lock going dead and coming back. The same on an older lock without
-//! Supervision, where the host reads back what it set.
+//! Supervision, where the host reads back what it set. And a keypad with
+//! more keys than the digits, which a code may then use.
 
 use std::time::Duration;
 use zwave_host::node::{InterviewStage, NodeStatus};
@@ -321,6 +322,13 @@ async fn older_lock_without_supervision_is_read_back() {
     assert_eq!(rec.root().version(0x63), 1);
     assert_eq!(rec.root().caps.user_codes, Some(30));
     assert_eq!(rec.root().caps.door_components, None);
+    // User Code version 1 has no capabilities to ask for: digits only.
+    assert_eq!(rec.root().caps.user_code_keys, None);
+    assert!(!received(&h, "old", vec![0x63, 0x06]).await);
+    assert!(matches!(
+        c.set_user_code(node, 5, &code("12*#")).await,
+        Err(Error::Invalid(_))
+    ));
 
     let r = c.set_door_lock(node, 0, LOCK_UNSECURED).await.unwrap();
     assert_eq!((r.mode, r.target_mode), (LOCK_UNSECURED, None));
@@ -352,4 +360,70 @@ async fn older_lock_without_supervision_is_read_back() {
     );
     let v = value(&mut ev, node, "access_control_lock_state").await;
     assert!(matches!(v.value, ValueKind::State { id: 0x0b, .. }));
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_code_may_use_the_keys_the_lock_lists() {
+    let dir = tempfile::tempdir().unwrap();
+    let (c, mut ev, h, node) = included(NodeSpec::lock("lock"), dir.path()).await;
+    let keys = |c: &Controller| c.node(node).unwrap().root().caps.user_code_keys.clone();
+    let done =
+        |e: &Event| matches!(e, Event::InterviewCompleted { node: n } if *n == node).then_some(());
+
+    // The interview asked a User Code version 2 lock for its keys: this
+    // keypad has the digits, and a code with another key never reaches it.
+    assert!(received(&h, "lock", vec![0x63, 0x06]).await);
+    assert_eq!(keys(&c), Some((b'0'..=b'9').collect()));
+    let sets = |n: &zwave_sim::node::SimNode| {
+        n.received
+            .iter()
+            .filter(|f| f.starts_with(&[0x63, 0x0b]))
+            .count()
+    };
+    let e = c.set_user_code(node, 1, &code("12*#")).await.unwrap_err();
+    assert!(matches!(e, Error::Invalid(_)), "{e}");
+    assert!(!e.to_string().contains("12*#"), "{e}");
+    assert_eq!(h.inspect("lock", sets).await, Some(0));
+
+    // A keypad with a star and a hash: its codes may hold them.
+    assert!(
+        h.act("lock", |n| {
+            n.code_keys.extend(*b"*#");
+            vec![]
+        })
+        .await
+    );
+    c.reinterview(node).unwrap();
+    expect(&mut ev, "the second interview", done).await;
+    assert!(keys(&c).is_some_and(|k| k.contains(&b'*') && k.contains(&b'#')));
+    c.set_user_code(node, 1, &code("12*#")).await.unwrap();
+    assert_eq!(h.keypad("lock", "12*#").await, Some(1));
+    // A key it still does not have is refused here, without the code.
+    let e = c.set_user_code(node, 2, &code("12a4")).await.unwrap_err();
+    assert!(matches!(e, Error::Invalid(_)), "{e}");
+    assert!(!e.to_string().contains("12a4"), "{e}");
+    assert_eq!(h.inspect("lock", sets).await, Some(1));
+
+    // A lock that lists no key at all: back to the digits, not to no code.
+    assert!(
+        h.act("lock", |n| {
+            n.code_keys.clear();
+            vec![]
+        })
+        .await
+    );
+    c.reinterview(node).unwrap();
+    expect(&mut ev, "the third interview", done).await;
+    assert_eq!(keys(&c), None);
+    assert!(matches!(
+        c.set_user_code(node, 2, &code("12*#")).await,
+        Err(Error::Invalid(_))
+    ));
+    // Digits pass the host's check and reach the lock, which has the last
+    // word (this one, without keys, refuses).
+    assert_eq!(
+        c.set_user_code(node, 2, &code("9753")).await,
+        Err(Error::Failed(node))
+    );
+    assert_eq!(h.inspect("lock", sets).await, Some(2));
 }
