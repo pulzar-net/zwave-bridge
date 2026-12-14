@@ -6,7 +6,7 @@
 import { defineConfig } from 'astro/config';
 import starlight from '@astrojs/starlight';
 import { pulzarPlugins } from '@pulzr/docs-theme';
-import sidebar from './sidebar.mjs';
+import tabs from './tabs.mjs';
 
 export default defineConfig({
 	site: 'https://oss.pulzr.net',
@@ -21,8 +21,15 @@ export default defineConfig({
 			plugins: pulzarPlugins({
 				project: 'zwave-bridge',
 				linkExclude: ['/zwave-bridge/api/**', '/zwave-bridge/config.schema.json', '/zwave-bridge/asyncapi.json'],
+				tabs,
+				// The MQTT API, generated from the bridge's message types, as a
+				// full-page reference.
+				api: {
+					label: 'MQTT reference',
+					path: 'mqtt-reference',
+					sources: [{ title: 'MQTT', url: '/zwave-bridge/asyncapi.json' }],
+				},
 			}),
-			sidebar,
 		}),
 	],
 });
