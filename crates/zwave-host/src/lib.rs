@@ -193,8 +193,9 @@ pub enum Error {
     /// Support), or lacks the command class.
     #[error("node {0} does not support the command")]
     NoSupport(NodeId),
-    /// The caller's arguments are wrong (a slot out of range, a code that
-    /// is not 4 to 10 digits). The text never holds a code.
+    /// The caller's arguments are wrong (a slot out of range, a code of the
+    /// wrong length or with a key the lock does not have, a setting the
+    /// device file does not allow). The text never holds a code.
     #[error("{0}")]
     Invalid(String),
     /// No such node.

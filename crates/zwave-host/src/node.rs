@@ -2,7 +2,7 @@
 
 use crate::NodeId;
 use serde::{Deserialize, Serialize};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use zwave_security::SecurityClass;
 
 /// Interview progress, persisted so an interrupted interview resumes.
@@ -103,6 +103,11 @@ pub struct Capabilities {
     /// User Code: the number of user code slots.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub user_codes: Option<u16>,
+    /// User Code (version 2): the ASCII codes a code may use, from
+    /// Capabilities Report. `None` when the lock does not report version 2
+    /// capabilities, or lists no key in them; a code is then digits only.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub user_code_keys: Option<BTreeSet<u8>>,
     /// Door Lock (version 4): the door components the lock reports on, as
     /// bits: 0 door, 1 bolt, 2 latch.
     #[serde(default, skip_serializing_if = "Option::is_none")]

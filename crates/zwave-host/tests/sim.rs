@@ -6,8 +6,8 @@ use std::time::Duration;
 use zwave_host::node::{InterviewStage, NodeStatus};
 use zwave_host::Events;
 use zwave_host::{
-    Controller, Event, GrantPolicy, HostConfig, InclusionOptions, NetworkKeys, SecurityClass,
-    ValueId, ValueKind,
+    Controller, Error, Event, GrantPolicy, HostConfig, InclusionOptions, NetworkKeys,
+    SecurityClass, ValueId, ValueKind,
 };
 use zwave_security::provisioning::Entry;
 use zwave_sim::node::NodeSpec;
@@ -490,14 +490,19 @@ async fn configure_merges_partial_parameters() {
     let params = h.inspect("switch", |n| n.params.clone()).await.unwrap();
     assert_eq!(params.get(&3), Some(&(1, 42)));
     assert_eq!(params.get(&7), Some(&(2, 0xa3)));
+    // A setting the device file does not allow is the caller's mistake.
     assert!(
-        c.configure(r.node, &cfg, &[("3".into(), 100)])
-            .await
-            .is_err(),
+        matches!(
+            c.configure(r.node, &cfg, &[("3".into(), 100)]).await,
+            Err(Error::Invalid(_))
+        ),
         "out of range"
     );
     assert!(
-        c.configure(r.node, &cfg, &[("9".into(), 1)]).await.is_err(),
+        matches!(
+            c.configure(r.node, &cfg, &[("9".into(), 1)]).await,
+            Err(Error::Invalid(_))
+        ),
         "unknown parameter"
     );
 }
@@ -783,7 +788,10 @@ async fn raw_settings_region_and_factory_reset() {
             .unwrap(),
         Some((1, 0xa2u8 as i8 as i32))
     );
-    assert!(c.configure_raw(r.node, &[("x".into(), 1)]).await.is_err());
+    assert!(matches!(
+        c.configure_raw(r.node, &[("x".into(), 1)]).await,
+        Err(Error::Invalid(_))
+    ));
 
     c.set_region(zwave_serial::message::RfRegion::Europe)
         .await

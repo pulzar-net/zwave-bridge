@@ -136,9 +136,7 @@ impl Controller {
         target: u8,
     ) -> Result<FirmwareUpdateResult, Error> {
         if image.is_empty() || image.len() > MAX_IMAGE {
-            return Err(Error::Controller(
-                "firmware image empty or too large".into(),
-            ));
+            return Err(Error::Invalid("firmware image empty or too large".into()));
         }
         let (version, security) = self
             .with_node(node, |r| {
@@ -149,9 +147,7 @@ impl Controller {
             })
             .ok_or(Error::UnknownNode(node))?;
         if version == 0 {
-            return Err(Error::Controller(format!(
-                "node {node} does not support firmware updates"
-            )));
+            return Err(Error::NoSupport(node));
         }
         let _a = self.activity(node);
         self.wait_awake(node).await;
@@ -186,7 +182,7 @@ impl Controller {
             md.rest
                 .get(i..i + 2)
                 .map(|b| u16::from_be_bytes([b[0], b[1]]))
-                .ok_or(Error::Controller(format!(
+                .ok_or(Error::Invalid(format!(
                     "node {node} has no firmware target {target}"
                 )))?
         };

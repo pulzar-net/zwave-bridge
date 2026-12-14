@@ -69,12 +69,23 @@ impl UserCodeStatus {
     }
 }
 
-/// Checks a user code: 4 to 10 ASCII digits. The error never holds the code.
-fn check_code(code: &Secret) -> Result<(), Error> {
-    if !(4..=10).contains(&code.len()) || !code.expose().iter().all(u8::is_ascii_digit) {
-        return Err(Error::Invalid("a user code is 4 to 10 digits".into()));
+/// Checks a user code: 4 to 10 characters. With `keys` (the lock's User
+/// Code version 2 capabilities, from the interview), the code must use
+/// only those; otherwise it is ASCII digits only. The error never holds
+/// the code.
+fn check_code(code: &Secret, keys: Option<&std::collections::BTreeSet<u8>>) -> Result<(), Error> {
+    if !(4..=10).contains(&code.len()) {
+        return Err(Error::Invalid("a user code is 4 to 10 characters".into()));
     }
-    Ok(())
+    match keys {
+        Some(keys) if !code.expose().iter().all(|b| keys.contains(b)) => Err(Error::Invalid(
+            "a user code uses a key the lock does not list".into(),
+        )),
+        None if !code.expose().iter().all(u8::is_ascii_digit) => {
+            Err(Error::Invalid("a user code is 4 to 10 digits".into()))
+        }
+        _ => Ok(()),
+    }
 }
 
 impl Controller {
@@ -209,16 +220,22 @@ impl Controller {
         }
     }
 
-    /// Sets the code of a slot (occupied, enabled). `code` is 4 to 10 ASCII
-    /// digits. A lock that refuses it, for one because another slot holds
-    /// the same code, gives [`Error::Failed`].
+    /// Sets the code of a slot (occupied, enabled). `code` is 4 to 10
+    /// characters: ASCII digits, or where the lock lists other keys in its
+    /// User Code version 2 capabilities, one of those. A lock that refuses
+    /// it, for one because another slot holds the same code, gives
+    /// [`Error::Failed`].
     ///
     /// With Supervision the lock's own verdict is the answer. Without it the
     /// slot is read back and compared.
     pub async fn set_user_code(&self, node: NodeId, slot: u16, code: &Secret) -> Result<(), Error> {
         let (version, supervised) = self.lock_support(node, 0, user_code::ID)?;
         self.check_slot(node, slot, version)?;
-        check_code(code)?;
+        let keys = (version >= 2)
+            .then(|| self.with_node(node, |r| r.root().caps.user_code_keys.clone()))
+            .flatten()
+            .flatten();
+        check_code(code, keys.as_ref())?;
         let set = Self::user_code_set(version, slot, 1, code.clone());
         if supervised {
             self.supervise(node, 0, &set, Some(MOTOR_WAIT)).await?;
@@ -338,12 +355,26 @@ mod tests {
 
     #[test]
     fn codes_are_checked_without_being_quoted() {
-        assert!(check_code(&"1234".into()).is_ok());
-        assert!(check_code(&"1234567890".into()).is_ok());
+        assert!(check_code(&"1234".into(), None).is_ok());
+        assert!(check_code(&"1234567890".into(), None).is_ok());
         for bad in ["123", "12345678901", "12a4", ""] {
-            let e = check_code(&bad.into()).unwrap_err().to_string();
+            let e = check_code(&bad.into(), None).unwrap_err().to_string();
             assert!(!e.contains(bad) || bad.is_empty(), "{e}");
         }
+    }
+
+    #[test]
+    fn a_version_2_lock_s_keys_replace_the_digits_only_check() {
+        let keys: std::collections::BTreeSet<u8> =
+            ('0'..='9').chain(['*', '#']).map(|c| c as u8).collect();
+        assert!(check_code(&"12*#".into(), Some(&keys)).is_ok());
+        let e = check_code(&"12a4".into(), Some(&keys))
+            .unwrap_err()
+            .to_string();
+        assert!(!e.contains("12a4"), "{e}");
+        // Without reported keys, only digits are accepted even for a code
+        // that would be valid elsewhere.
+        assert!(check_code(&"12*#".into(), None).is_err());
     }
 
     #[test]

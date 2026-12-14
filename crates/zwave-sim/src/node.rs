@@ -313,6 +313,9 @@ pub struct SimNode {
     pub codes: BTreeMap<u16, (u8, Vec<u8>)>,
     /// Lock: the number of user code slots.
     pub code_slots: u16,
+    /// Lock: the ASCII codes of the keys on its keypad, which a user code
+    /// may use: the digits, unless a test gives it more.
+    pub code_keys: Vec<u8>,
     /// Lock: the keypad is disabled after too many wrong codes.
     pub keypad_disabled: bool,
     /// Battery level, percent (`0xFF` reports "low").
@@ -408,6 +411,7 @@ impl SimNode {
             jammed: false,
             codes: BTreeMap::new(),
             code_slots: 30,
+            code_keys: (b'0'..=b'9').collect(),
             keypad_disabled: false,
             battery: 87,
             wrong_codes: 0,
@@ -999,7 +1003,8 @@ impl SimNode {
                 vec![Self::access_report(access::CODE_DELETED, vec![])],
             );
         }
-        let valid = (4..=10).contains(&code.len()) && code.iter().all(u8::is_ascii_digit);
+        let valid =
+            (4..=10).contains(&code.len()) && code.iter().all(|k| self.code_keys.contains(k));
         if !valid || !matches!(status, 1 | 2) {
             return (false, vec![]);
         }
@@ -1135,7 +1140,7 @@ impl SimNode {
                     multiple_report: false,
                     multiple_set: true,
                     keypad_modes: vec![0],
-                    keys: (u16::from(b'0')..=u16::from(b'9')).collect(),
+                    keys: self.code_keys.iter().map(|&k| u16::from(k)).collect(),
                 }
                 .into()
             }

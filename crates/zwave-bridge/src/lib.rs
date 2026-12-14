@@ -533,8 +533,12 @@ impl Bridge {
             match serde_json::from_slice(payload) {
                 Ok(j) => j,
                 Err(e) => {
-                    let body =
-                        api::ErrorResponse::new(Err(format!("{action}: not JSON: {e}")), None);
+                    let body = api::ErrorResponse::of(
+                        Err(api::RequestError::invalid(format!(
+                            "{action}: not JSON: {e}"
+                        ))),
+                        None,
+                    );
                     return self.respond(action, &body).await;
                 }
             }
@@ -556,14 +560,16 @@ impl Bridge {
                 match serde_json::from_value::<$ty>(args) {
                     Ok(a) => a,
                     Err(e) => {
-                        let body = api::ErrorResponse::new(Err(format!("{action}: {e}")), t);
+                        let body = api::ErrorResponse::of(
+                            Err(api::RequestError::invalid(format!("{action}: {e}"))),
+                            t,
+                        );
                         return self.respond(action, &body).await;
                     }
                 }
             };
         }
         let c = self.c.clone();
-        let err = |e: zwave_host::Error| e.to_string();
         match action {
             "include" => {
                 let a = args!(api::IncludeRequest);
@@ -587,13 +593,13 @@ impl Bridge {
                     let r = c
                         .include(opts)
                         .await
-                        .map_err(err)
+                        .map_err(api::RequestError::from)
                         .map(|r| api::IncludeData {
                             node: r.node,
                             security: api::classes(&r.security),
                             security_error: r.security_error,
                         });
-                    api::IncludeResponse::new(r, t)
+                    api::IncludeResponse::of(r, t)
                 });
             }
             "exclude" => {
@@ -603,9 +609,9 @@ impl Bridge {
                     let r = c
                         .exclude(timeout)
                         .await
-                        .map_err(err)
+                        .map_err(api::RequestError::from)
                         .map(|node| api::ExcludeData { node });
-                    api::ExcludeResponse::new(r, t)
+                    api::ExcludeResponse::of(r, t)
                 });
             }
             "stop" => {
@@ -650,10 +656,12 @@ impl Bridge {
                 let entry = if let Some(qr) = &a.qr {
                     zwave_security::qr::parse(qr)
                         .map(|q| Entry::from_qr(&q))
-                        .map_err(|e| e.to_string())
+                        .map_err(|e| api::RequestError::invalid(e.to_string()))
                 } else if let Some(dsk) = &a.dsk {
                     dsk.parse()
-                        .map_err(|e: zwave_security::Error| e.to_string())
+                        .map_err(|e: zwave_security::Error| {
+                            api::RequestError::invalid(e.to_string())
+                        })
                         .map(|dsk| Entry {
                             dsk,
                             granted: api::host_classes(a.classes.as_deref().unwrap_or(&[
@@ -665,7 +673,7 @@ impl Bridge {
                             name: a.name.clone(),
                         })
                 } else {
-                    Err("give \"qr\" or \"dsk\"".to_string())
+                    Err(api::RequestError::invalid("give \"qr\" or \"dsk\""))
                 };
                 self.respond_later(action, async move {
                     let r = match entry {
@@ -673,12 +681,12 @@ impl Bridge {
                             let dsk = e.dsk.to_string();
                             c.provision(e)
                                 .await
-                                .map_err(err)
+                                .map_err(api::RequestError::from)
                                 .map(|_| api::DskData { dsk })
                         }
                         Err(e) => Err(e),
                     };
-                    api::ProvisionResponse::new(r, t)
+                    api::ProvisionResponse::of(r, t)
                 });
             }
             "unprovision" => {
@@ -689,18 +697,16 @@ impl Bridge {
                         Some(d) => Ok(api::UnprovisionData {
                             removed: c.unprovision(&d).await.is_some(),
                         }),
-                        None => Err("give \"dsk\"".to_string()),
+                        None => Err(api::RequestError::invalid("give \"dsk\"")),
                     };
-                    api::UnprovisionResponse::new(r, t)
+                    api::UnprovisionResponse::of(r, t)
                 });
             }
             "provisioning_list" => {
                 args!(api::ProvisioningListRequest);
                 let entries = api::provisioning(&c.provisioning_list());
-                let body = api::ProvisioningListResponse::new(
-                    Ok(api::ProvisioningListData { entries }),
-                    t,
-                );
+                let body =
+                    api::ProvisioningListResponse::of(Ok(api::ProvisioningListData { entries }), t);
                 self.respond(action, &body).await;
             }
             "backup" => {
@@ -715,21 +721,21 @@ impl Bridge {
                                     file: path.display().to_string(),
                                     bytes: image.len(),
                                 })
-                                .map_err(|e| e.to_string())
+                                .map_err(|e| api::RequestError::failed(e.to_string()))
                         }
-                        Err(e) => Err(e.to_string()),
+                        Err(e) => Err(api::RequestError::from(e)),
                     };
-                    api::BackupResponse::new(r, t)
+                    api::BackupResponse::of(r, t)
                 });
             }
             "reinterview" => {
                 let a = args!(api::ReinterviewRequest);
                 let r = a
                     .node
-                    .ok_or("give \"node\"".to_string())
-                    .and_then(|n| c.reinterview(n).map_err(err))
+                    .ok_or_else(|| api::RequestError::invalid("give \"node\""))
+                    .and_then(|n| c.reinterview(n).map_err(api::RequestError::from))
                     .map(|_| api::Empty {});
-                self.respond(action, &api::ReinterviewResponse::new(r, t))
+                self.respond(action, &api::ReinterviewResponse::of(r, t))
                     .await;
             }
             "remove_failed" => {
@@ -739,21 +745,24 @@ impl Bridge {
                         Some(n) => c
                             .remove_failed_node(n)
                             .await
-                            .map_err(err)
+                            .map_err(api::RequestError::from)
                             .map(|_| api::NodeData { node: n }),
-                        None => Err("give \"node\"".to_string()),
+                        None => Err(api::RequestError::invalid("give \"node\"")),
                     };
-                    api::RemoveFailedResponse::new(r, t)
+                    api::RemoveFailedResponse::of(r, t)
                 });
             }
             "rename" => {
                 let a = args!(api::RenameRequest);
                 let r = a
                     .node
-                    .ok_or("give \"node\"".to_string())
-                    .and_then(|n| c.set_name(n, a.name, a.location).map_err(err))
+                    .ok_or_else(|| api::RequestError::invalid("give \"node\""))
+                    .and_then(|n| {
+                        c.set_name(n, a.name, a.location)
+                            .map_err(api::RequestError::from)
+                    })
                     .map(|_| api::Empty {});
-                self.respond(action, &api::RenameResponse::new(r, t)).await;
+                self.respond(action, &api::RenameResponse::of(r, t)).await;
             }
             "restore" => {
                 // A backup the bridge wrote (or the operator put) in the store directory.
@@ -767,19 +776,23 @@ impl Bridge {
                             .filter(|f| {
                                 !f.contains('/') && !f.contains('\\') && !f.starts_with('.')
                             })
-                            .ok_or(
-                                "\"file\" is a backup's name in the store directory".to_string(),
-                            )?;
-                        let image =
-                            std::fs::read(dir.join(&file)).map_err(|e| format!("{file}: {e}"))?;
-                        c.restore_nvm(&image).await.map_err(err)?;
+                            .ok_or_else(|| {
+                                api::RequestError::invalid(
+                                    "\"file\" is a backup's name in the store directory",
+                                )
+                            })?;
+                        let image = std::fs::read(dir.join(&file))
+                            .map_err(|e| api::RequestError::failed(format!("{file}: {e}")))?;
+                        c.restore_nvm(&image)
+                            .await
+                            .map_err(api::RequestError::from)?;
                         restarted.notify_one();
                         Ok(api::RestoreData {
                             file,
                             restart: true,
                         })
                     };
-                    api::RestoreResponse::new(r.await, t)
+                    api::RestoreResponse::of(r.await, t)
                 });
             }
             "firmware_update" => {
@@ -789,19 +802,21 @@ impl Bridge {
                 self.respond_later(action, async move {
                     let r = async {
                         let (Some(n), Some(file)) = (a.node, a.file) else {
-                            return Err("give \"node\" and \"file\"".to_string());
+                            return Err(api::RequestError::invalid("give \"node\" and \"file\""));
                         };
                         if file.contains('/') || file.contains('\\') || file.starts_with('.') {
-                            return Err("\"file\" is a name in the firmware directory".into());
+                            return Err(api::RequestError::invalid(
+                                "\"file\" is a name in the firmware directory",
+                            ));
                         }
-                        let bytes =
-                            std::fs::read(dir.join(&file)).map_err(|e| format!("{file}: {e}"))?;
+                        let bytes = std::fs::read(dir.join(&file))
+                            .map_err(|e| api::RequestError::failed(format!("{file}: {e}")))?;
                         let image = zwave_host::firmware::read_image(&file, &bytes)
-                            .map_err(|e| format!("{file}: {e}"))?;
+                            .map_err(|e| api::RequestError::invalid(format!("{file}: {e}")))?;
                         let r = c
                             .update_firmware(n, &image, a.target.unwrap_or(0))
                             .await
-                            .map_err(err)?;
+                            .map_err(api::RequestError::from)?;
                         Ok(api::FirmwareUpdateData {
                             node: n,
                             status: r.status,
@@ -810,7 +825,7 @@ impl Bridge {
                             activated: r.activated,
                         })
                     };
-                    api::FirmwareUpdateResponse::new(r.await, t)
+                    api::FirmwareUpdateResponse::of(r.await, t)
                 });
             }
             "configure" => {
@@ -826,12 +841,17 @@ impl Bridge {
                         (Some(n), Some(d)) => c
                             .configure(n, &d, &settings)
                             .await
-                            .map_err(err)
+                            .map_err(api::RequestError::from)
                             .map(|_| api::NodeData { node: n }),
-                        (Some(n), None) => Err(format!("no device file for node {n}")),
-                        _ => Err("give \"node\" and \"settings\"".to_string()),
+                        (Some(n), None) if c.node(n).is_none() => {
+                            Err(zwave_host::Error::UnknownNode(n).into())
+                        }
+                        (Some(n), None) => Err(api::RequestError::failed(format!(
+                            "no device file for node {n}"
+                        ))),
+                        _ => Err(api::RequestError::invalid("give \"node\" and \"settings\"")),
                     };
-                    api::ConfigureResponse::new(r, t)
+                    api::ConfigureResponse::of(r, t)
                 });
             }
             "topology" => {
@@ -840,7 +860,7 @@ impl Bridge {
                     for n in c.nodes() {
                         let _ = c.refresh_neighbors(n.id).await;
                     }
-                    api::TopologyResponse::new(Ok(c.topology().into()), t)
+                    api::TopologyResponse::of(Ok(c.topology().into()), t)
                 });
             }
             "lock" => {
@@ -870,7 +890,7 @@ impl Bridge {
                 // holds the code: say only what is expected.
                 let Ok(a) = serde_json::from_value::<api::SetUserCodeRequest>(args) else {
                     let e = api::RequestError::invalid(
-                        "set_user_code: give \"node\", \"slot\" and \"code\" (a string of digits)",
+                        "set_user_code: give \"node\", \"slot\" and \"code\" (a string)",
                     );
                     return self
                         .respond(action, &api::SetUserCodeResponse::of(Err(e), t))
@@ -951,7 +971,12 @@ impl Bridge {
                 });
             }
             other => {
-                let body = api::ErrorResponse::new(Err(format!("unknown request {other}")), t);
+                let body = api::ErrorResponse::of(
+                    Err(api::RequestError::invalid(format!(
+                        "unknown request {other}"
+                    ))),
+                    t,
+                );
                 self.respond(other, &body).await;
             }
         }
