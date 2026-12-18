@@ -8,10 +8,10 @@
     "build": "astro build"
   },
   "dependencies": {
-    "@astrojs/starlight": "0.43.2",
-    "@pulzr/docs-theme": "0.7.1",
+    "@astrojs/starlight": "0.43.3",
+    "@pulzr/docs-theme": "0.7.2",
     "@scalar/api-reference": "1.82.1",
-    "astro": "7.4.14"
+    "astro": "7.5.1"
   },
   "overrides": {
     "css-what": "^8.1.0"
