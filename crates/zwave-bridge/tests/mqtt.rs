@@ -763,7 +763,15 @@ async fn lock_over_mqtt() {
     let _ = rig.stop.send(());
     rig.bridge.await.unwrap().unwrap();
     for (topic, payload) in rig.seen.lock().unwrap().iter() {
-        let text = String::from_utf8_lossy(payload);
+        // A millisecond timestamp can contain a code's digits (1797982844440
+        // holds 4444), so leave `time` out of the search.
+        let text = match serde_json::from_slice::<Value>(payload) {
+            Ok(Value::Object(mut fields)) => {
+                fields.remove("time");
+                Value::Object(fields).to_string()
+            }
+            _ => String::from_utf8_lossy(payload).into_owned(),
+        };
         for code in [CODE, "135791", "4444"] {
             assert!(!text.contains(code), "{topic} holds a code: {text}");
         }
