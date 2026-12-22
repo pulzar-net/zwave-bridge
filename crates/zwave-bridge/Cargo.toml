@@ -43,7 +43,7 @@ tracing.workspace = true
 tracing-subscriber = { version = "0.3", default-features = false, features = ["fmt", "env-filter", "ansi"] }
 lexopt = "0.3"
 schemars = { version = "1", optional = true, features = ["preserve_order"] }
-asyncapi-rust = { version = "0.5", optional = true }
+asyncapi-rust = { version = "0.6", optional = true }
 anyhow = "1"
 
 [dev-dependencies]

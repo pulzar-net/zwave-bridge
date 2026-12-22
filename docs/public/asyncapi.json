@@ -28,25 +28,24 @@
   "channels": {
     "bridgeState": {
       "address": "zwave/bridge/state",
-      "description": "The bridge's availability, retained, as plain text. `offline` is also the bridge's last will.",
       "messages": {
         "BridgeState": {
           "$ref": "#/components/messages/BridgeState"
         }
-      }
+      },
+      "description": "The bridge's availability, retained, as plain text. `offline` is also the bridge's last will."
     },
     "bridgeInfo": {
       "address": "zwave/bridge/info",
-      "description": "The bridge, its controller and its network, retained.",
       "messages": {
         "BridgeInfo": {
           "$ref": "#/components/messages/BridgeInfo"
         }
-      }
+      },
+      "description": "The bridge, its controller and its network, retained."
     },
     "bridgeEvent": {
       "address": "zwave/bridge/event",
-      "description": "Inclusion, exclusion, security, interviews, firmware updates and SmartStart, as they happen. `event` names the event.",
       "messages": {
         "InclusionStarted": {
           "$ref": "#/components/messages/InclusionStarted"
@@ -96,11 +95,11 @@
         "ProvisioningChanged": {
           "$ref": "#/components/messages/ProvisioningChanged"
         }
-      }
+      },
+      "description": "Inclusion, exclusion, security, interviews, firmware updates and SmartStart, as they happen. `event` names the event."
     },
     "node": {
       "address": "zwave/nodes/{node}",
-      "description": "A node's record: protocol information, interview, security, endpoints, name and status. Retained; an empty retained message clears it when the node leaves.",
       "messages": {
         "Node": {
           "$ref": "#/components/messages/Node"
@@ -114,11 +113,11 @@
             "260"
           ]
         }
-      }
+      },
+      "description": "A node's record: protocol information, interview, security, endpoints, name and status. Retained; an empty retained message clears it when the node leaves."
     },
     "nodeStatus": {
       "address": "zwave/nodes/{node}/status",
-      "description": "A node's status as plain text, retained; an empty retained message clears it when the node leaves.",
       "messages": {
         "NodeStatusMessage": {
           "$ref": "#/components/messages/NodeStatusMessage"
@@ -132,11 +131,11 @@
             "260"
           ]
         }
-      }
+      },
+      "description": "A node's status as plain text, retained; an empty retained message clears it when the node leaves."
     },
     "nodeParameters": {
       "address": "zwave/nodes/{node}/parameters",
-      "description": "A node's configuration parameters from its device file, retained. Only with `[devices] dir`.",
       "messages": {
         "NodeParameters": {
           "$ref": "#/components/messages/NodeParameters"
@@ -150,11 +149,11 @@
             "260"
           ]
         }
-      }
+      },
+      "description": "A node's configuration parameters from its device file, retained. Only with `[devices] dir`."
     },
     "nodeValue": {
       "address": "zwave/nodes/{node}/{command_class}/{property}",
-      "description": "A value each time the node reports it, retained. A Multi Channel endpoint's value has the endpoint after the property, as in `binary_switch/current/2`.",
       "messages": {
         "ValueMessage": {
           "$ref": "#/components/messages/ValueMessage"
@@ -184,11 +183,11 @@
             "home_security_motion_sensor_status"
           ]
         }
-      }
+      },
+      "description": "A value each time the node reports it, retained. A Multi Channel endpoint's value has the endpoint after the property, as in `binary_switch/current/2`."
     },
     "nodeValueSet": {
       "address": "zwave/nodes/{node}/{command_class}/{property}/set",
-      "description": "Set a value: switch, dim or turn on and off. For a Multi Channel endpoint the endpoint goes before `/set`.",
       "messages": {
         "SetRequest": {
           "$ref": "#/components/messages/SetRequest"
@@ -218,11 +217,11 @@
             "home_security_motion_sensor_status"
           ]
         }
-      }
+      },
+      "description": "Set a value: switch, dim or turn on and off. For a Multi Channel endpoint the endpoint goes before `/set`."
     },
     "nodeRoute": {
       "address": "zwave/nodes/{node}/route",
-      "description": "The route the node was last reached by, retained.",
       "messages": {
         "Route": {
           "$ref": "#/components/messages/Route"
@@ -236,11 +235,11 @@
             "260"
           ]
         }
-      }
+      },
+      "description": "The route the node was last reached by, retained."
     },
     "nodeCommand": {
       "address": "zwave/nodes/{node}/command",
-      "description": "Commands the node sends that are not values: scenes, central scene key presses, unsupported reports.",
       "messages": {
         "NodeCommand": {
           "$ref": "#/components/messages/NodeCommand"
@@ -254,389 +253,389 @@
             "260"
           ]
         }
-      }
+      },
+      "description": "Commands the node sends that are not values: scenes, central scene key presses, unsupported reports."
     },
     "includeRequest": {
       "address": "zwave/bridge/request/include",
-      "description": "Include a device. Answers when a device joined or listening timed out.",
       "messages": {
         "IncludeRequest": {
           "$ref": "#/components/messages/IncludeRequest"
         }
-      }
+      },
+      "description": "Include a device. Answers when a device joined or listening timed out."
     },
     "includeResponse": {
       "address": "zwave/bridge/response/include",
-      "description": "The answer to `include`.",
       "messages": {
         "IncludeResponse": {
           "$ref": "#/components/messages/IncludeResponse"
         }
-      }
+      },
+      "description": "The answer to `include`."
     },
     "excludeRequest": {
       "address": "zwave/bridge/request/exclude",
-      "description": "Exclude a device. Answers when a device left or listening timed out.",
       "messages": {
         "ExcludeRequest": {
           "$ref": "#/components/messages/ExcludeRequest"
         }
-      }
+      },
+      "description": "Exclude a device. Answers when a device left or listening timed out."
     },
     "excludeResponse": {
       "address": "zwave/bridge/response/exclude",
-      "description": "The answer to `exclude`.",
       "messages": {
         "ExcludeResponse": {
           "$ref": "#/components/messages/ExcludeResponse"
         }
-      }
+      },
+      "description": "The answer to `exclude`."
     },
     "stopRequest": {
       "address": "zwave/bridge/request/stop",
-      "description": "Stop an inclusion or exclusion.",
       "messages": {
         "StopRequest": {
           "$ref": "#/components/messages/StopRequest"
         }
-      }
+      },
+      "description": "Stop an inclusion or exclusion."
     },
     "stopResponse": {
       "address": "zwave/bridge/response/stop",
-      "description": "The answer to `stop`.",
       "messages": {
         "StopResponse": {
           "$ref": "#/components/messages/StopResponse"
         }
-      }
+      },
+      "description": "The answer to `stop`."
     },
     "grantRequest": {
       "address": "zwave/bridge/request/grant",
-      "description": "Grant security classes to the joining node.",
       "messages": {
         "GrantRequest": {
           "$ref": "#/components/messages/GrantRequest"
         }
-      }
+      },
+      "description": "Grant security classes to the joining node."
     },
     "grantResponse": {
       "address": "zwave/bridge/response/grant",
-      "description": "The answer to `grant`.",
       "messages": {
         "GrantResponse": {
           "$ref": "#/components/messages/GrantResponse"
         }
-      }
+      },
+      "description": "The answer to `grant`."
     },
     "validateDskRequest": {
       "address": "zwave/bridge/request/validate_dsk",
-      "description": "Confirm the joining node's PIN.",
       "messages": {
         "ValidateDskRequest": {
           "$ref": "#/components/messages/ValidateDskRequest"
         }
-      }
+      },
+      "description": "Confirm the joining node's PIN."
     },
     "validateDskResponse": {
       "address": "zwave/bridge/response/validate_dsk",
-      "description": "The answer to `validate_dsk`.",
       "messages": {
         "ValidateDskResponse": {
           "$ref": "#/components/messages/ValidateDskResponse"
         }
-      }
+      },
+      "description": "The answer to `validate_dsk`."
     },
     "provisionRequest": {
       "address": "zwave/bridge/request/provision",
-      "description": "Add a SmartStart device to the provisioning list.",
       "messages": {
         "ProvisionRequest": {
           "$ref": "#/components/messages/ProvisionRequest"
         }
-      }
+      },
+      "description": "Add a SmartStart device to the provisioning list."
     },
     "provisionResponse": {
       "address": "zwave/bridge/response/provision",
-      "description": "The answer to `provision`.",
       "messages": {
         "ProvisionResponse": {
           "$ref": "#/components/messages/ProvisionResponse"
         }
-      }
+      },
+      "description": "The answer to `provision`."
     },
     "unprovisionRequest": {
       "address": "zwave/bridge/request/unprovision",
-      "description": "Remove a device from the provisioning list.",
       "messages": {
         "UnprovisionRequest": {
           "$ref": "#/components/messages/UnprovisionRequest"
         }
-      }
+      },
+      "description": "Remove a device from the provisioning list."
     },
     "unprovisionResponse": {
       "address": "zwave/bridge/response/unprovision",
-      "description": "The answer to `unprovision`.",
       "messages": {
         "UnprovisionResponse": {
           "$ref": "#/components/messages/UnprovisionResponse"
         }
-      }
+      },
+      "description": "The answer to `unprovision`."
     },
     "provisioningListRequest": {
       "address": "zwave/bridge/request/provisioning_list",
-      "description": "Read the SmartStart provisioning list.",
       "messages": {
         "ProvisioningListRequest": {
           "$ref": "#/components/messages/ProvisioningListRequest"
         }
-      }
+      },
+      "description": "Read the SmartStart provisioning list."
     },
     "provisioningListResponse": {
       "address": "zwave/bridge/response/provisioning_list",
-      "description": "The answer to `provisioning_list`.",
       "messages": {
         "ProvisioningListResponse": {
           "$ref": "#/components/messages/ProvisioningListResponse"
         }
-      }
+      },
+      "description": "The answer to `provisioning_list`."
     },
     "backupRequest": {
       "address": "zwave/bridge/request/backup",
-      "description": "Back up the controller's memory to the store directory. The backup holds the network, so it is never published.",
       "messages": {
         "BackupRequest": {
           "$ref": "#/components/messages/BackupRequest"
         }
-      }
+      },
+      "description": "Back up the controller's memory to the store directory. The backup holds the network, so it is never published."
     },
     "backupResponse": {
       "address": "zwave/bridge/response/backup",
-      "description": "The answer to `backup`.",
       "messages": {
         "BackupResponse": {
           "$ref": "#/components/messages/BackupResponse"
         }
-      }
+      },
+      "description": "The answer to `backup`."
     },
     "restoreRequest": {
       "address": "zwave/bridge/request/restore",
-      "description": "Restore a backup onto the controller, converting it between 700 and 800 series. The bridge then exits for its service manager to restart it.",
       "messages": {
         "RestoreRequest": {
           "$ref": "#/components/messages/RestoreRequest"
         }
-      }
+      },
+      "description": "Restore a backup onto the controller, converting it between 700 and 800 series. The bridge then exits for its service manager to restart it."
     },
     "restoreResponse": {
       "address": "zwave/bridge/response/restore",
-      "description": "The answer to `restore`.",
       "messages": {
         "RestoreResponse": {
           "$ref": "#/components/messages/RestoreResponse"
         }
-      }
+      },
+      "description": "The answer to `restore`."
     },
     "reinterviewRequest": {
       "address": "zwave/bridge/request/reinterview",
-      "description": "Interview a node again.",
       "messages": {
         "ReinterviewRequest": {
           "$ref": "#/components/messages/ReinterviewRequest"
         }
-      }
+      },
+      "description": "Interview a node again."
     },
     "reinterviewResponse": {
       "address": "zwave/bridge/response/reinterview",
-      "description": "The answer to `reinterview`.",
       "messages": {
         "ReinterviewResponse": {
           "$ref": "#/components/messages/ReinterviewResponse"
         }
-      }
+      },
+      "description": "The answer to `reinterview`."
     },
     "removeFailedRequest": {
       "address": "zwave/bridge/request/remove_failed",
-      "description": "Remove a node that no longer answers.",
       "messages": {
         "RemoveFailedRequest": {
           "$ref": "#/components/messages/RemoveFailedRequest"
         }
-      }
+      },
+      "description": "Remove a node that no longer answers."
     },
     "removeFailedResponse": {
       "address": "zwave/bridge/response/remove_failed",
-      "description": "The answer to `remove_failed`.",
       "messages": {
         "RemoveFailedResponse": {
           "$ref": "#/components/messages/RemoveFailedResponse"
         }
-      }
+      },
+      "description": "The answer to `remove_failed`."
     },
     "renameRequest": {
       "address": "zwave/bridge/request/rename",
-      "description": "Name a node and give it a location.",
       "messages": {
         "RenameRequest": {
           "$ref": "#/components/messages/RenameRequest"
         }
-      }
+      },
+      "description": "Name a node and give it a location."
     },
     "renameResponse": {
       "address": "zwave/bridge/response/rename",
-      "description": "The answer to `rename`.",
       "messages": {
         "RenameResponse": {
           "$ref": "#/components/messages/RenameResponse"
         }
-      }
+      },
+      "description": "The answer to `rename`."
     },
     "firmwareUpdateRequest": {
       "address": "zwave/bridge/request/firmware_update",
-      "description": "Update a node's firmware from the firmware directory. Answers when the update ends.",
       "messages": {
         "FirmwareUpdateRequest": {
           "$ref": "#/components/messages/FirmwareUpdateRequest"
         }
-      }
+      },
+      "description": "Update a node's firmware from the firmware directory. Answers when the update ends."
     },
     "firmwareUpdateResponse": {
       "address": "zwave/bridge/response/firmware_update",
-      "description": "The answer to `firmware_update`.",
       "messages": {
         "FirmwareUpdateResponse": {
           "$ref": "#/components/messages/FirmwareUpdateResponse"
         }
-      }
+      },
+      "description": "The answer to `firmware_update`."
     },
     "configureRequest": {
       "address": "zwave/bridge/request/configure",
-      "description": "Set a node's configuration parameters by key, from its device file.",
       "messages": {
         "ConfigureRequest": {
           "$ref": "#/components/messages/ConfigureRequest"
         }
-      }
+      },
+      "description": "Set a node's configuration parameters by key, from its device file."
     },
     "configureResponse": {
       "address": "zwave/bridge/response/configure",
-      "description": "The answer to `configure`.",
       "messages": {
         "ConfigureResponse": {
           "$ref": "#/components/messages/ConfigureResponse"
         }
-      }
+      },
+      "description": "The answer to `configure`."
     },
     "topologyRequest": {
       "address": "zwave/bridge/request/topology",
-      "description": "Ask every node for its neighbors, then read the mesh.",
       "messages": {
         "TopologyRequest": {
           "$ref": "#/components/messages/TopologyRequest"
         }
-      }
+      },
+      "description": "Ask every node for its neighbors, then read the mesh."
     },
     "topologyResponse": {
       "address": "zwave/bridge/response/topology",
-      "description": "The answer to `topology`.",
       "messages": {
         "TopologyResponse": {
           "$ref": "#/components/messages/TopologyResponse"
         }
-      }
+      },
+      "description": "The answer to `topology`."
     },
     "lockRequest": {
       "address": "zwave/bridge/request/lock",
-      "description": "Lock or unlock a door lock; the answer comes when the bolt has moved.",
       "messages": {
         "LockRequest": {
           "$ref": "#/components/messages/LockRequest"
         }
-      }
+      },
+      "description": "Lock or unlock a door lock; the answer comes when the bolt has moved."
     },
     "lockResponse": {
       "address": "zwave/bridge/response/lock",
-      "description": "The answer to `lock`.",
       "messages": {
         "LockResponse": {
           "$ref": "#/components/messages/LockResponse"
         }
-      }
+      },
+      "description": "The answer to `lock`."
     },
     "setUserCodeRequest": {
       "address": "zwave/bridge/request/set_user_code",
-      "description": "Set a lock's user code. The payload holds the code: restrict the topic and never retain it.",
       "messages": {
         "SetUserCodeRequest": {
           "$ref": "#/components/messages/SetUserCodeRequest"
         }
-      }
+      },
+      "description": "Set a lock's user code. The payload holds the code: restrict the topic and never retain it."
     },
     "setUserCodeResponse": {
       "address": "zwave/bridge/response/set_user_code",
-      "description": "The answer to `set_user_code`.",
       "messages": {
         "SetUserCodeResponse": {
           "$ref": "#/components/messages/SetUserCodeResponse"
         }
-      }
+      },
+      "description": "The answer to `set_user_code`."
     },
     "clearUserCodeRequest": {
       "address": "zwave/bridge/request/clear_user_code",
-      "description": "Clear a lock's user code slot; slot 0 clears every slot.",
       "messages": {
         "ClearUserCodeRequest": {
           "$ref": "#/components/messages/ClearUserCodeRequest"
         }
-      }
+      },
+      "description": "Clear a lock's user code slot; slot 0 clears every slot."
     },
     "clearUserCodeResponse": {
       "address": "zwave/bridge/response/clear_user_code",
-      "description": "The answer to `clear_user_code`.",
       "messages": {
         "ClearUserCodeResponse": {
           "$ref": "#/components/messages/ClearUserCodeResponse"
         }
-      }
+      },
+      "description": "The answer to `clear_user_code`."
     },
     "userCodeRequest": {
       "address": "zwave/bridge/request/user_code",
-      "description": "Ask whether a user code slot is in use. The code is never given.",
       "messages": {
         "UserCodeRequest": {
           "$ref": "#/components/messages/UserCodeRequest"
         }
-      }
+      },
+      "description": "Ask whether a user code slot is in use. The code is never given."
     },
     "userCodeResponse": {
       "address": "zwave/bridge/response/user_code",
-      "description": "The answer to `user_code`.",
       "messages": {
         "UserCodeResponse": {
           "$ref": "#/components/messages/UserCodeResponse"
         }
-      }
+      },
+      "description": "The answer to `user_code`."
     },
     "refreshRequest": {
       "address": "zwave/bridge/request/refresh",
-      "description": "Read a node's state now: a lock's bolt and the battery level.",
       "messages": {
         "RefreshRequest": {
           "$ref": "#/components/messages/RefreshRequest"
         }
-      }
+      },
+      "description": "Read a node's state now: a lock's bolt and the battery level."
     },
     "refreshResponse": {
       "address": "zwave/bridge/response/refresh",
-      "description": "The answer to `refresh`.",
       "messages": {
         "RefreshResponse": {
           "$ref": "#/components/messages/RefreshResponse"
         }
-      }
+      },
+      "description": "The answer to `refresh`."
     },
     "homeAssistantDiscovery": {
       "address": "homeassistant/{component}/{node_id}/{object_id}/config",
-      "description": "Home Assistant MQTT discovery: one retained config per value, sent the first time the value is reported after the bridge connects. Only with `homeassistant.enabled`.",
       "messages": {
         "DiscoveryConfig": {
           "$ref": "#/components/messages/DiscoveryConfig"
@@ -665,7 +664,8 @@
             "multilevel_sensor_air_temperature"
           ]
         }
-      }
+      },
+      "description": "Home Assistant MQTT discovery: one retained config per value, sent the first time the value is reported after the bridge connects. Only with `homeassistant.enabled`."
     }
   },
   "operations": {
@@ -675,7 +675,6 @@
         "$ref": "#/channels/bridgeState"
       },
       "summary": "The bridge is online or offline",
-      "description": "Published `online` on connecting and `offline` on stopping.",
       "messages": [
         {
           "$ref": "#/channels/bridgeState/messages/BridgeState"
@@ -686,7 +685,8 @@
           "qos": 1,
           "retain": true
         }
-      }
+      },
+      "description": "Published `online` on connecting and `offline` on stopping."
     },
     "publishBridgeInfo": {
       "action": "send",
@@ -694,7 +694,6 @@
         "$ref": "#/channels/bridgeInfo"
       },
       "summary": "The bridge's version, controller and network",
-      "description": "Published on connecting and when the controller is ready.",
       "messages": [
         {
           "$ref": "#/channels/bridgeInfo/messages/BridgeInfo"
@@ -705,7 +704,8 @@
           "qos": 1,
           "retain": true
         }
-      }
+      },
+      "description": "Published on connecting and when the controller is ready."
     },
     "publishBridgeEvent": {
       "action": "send",
@@ -713,7 +713,6 @@
         "$ref": "#/channels/bridgeEvent"
       },
       "summary": "Something happened in the network",
-      "description": "Published as each event happens.",
       "messages": [
         {
           "$ref": "#/channels/bridgeEvent/messages/InclusionStarted"
@@ -769,7 +768,8 @@
           "qos": 1,
           "retain": false
         }
-      }
+      },
+      "description": "Published as each event happens."
     },
     "publishNode": {
       "action": "send",
@@ -777,7 +777,6 @@
         "$ref": "#/channels/node"
       },
       "summary": "A node, its interview and its status",
-      "description": "Published on connecting, and when the node joins, its interview moves on, its status changes or it is renamed.",
       "messages": [
         {
           "$ref": "#/channels/node/messages/Node"
@@ -788,7 +787,8 @@
           "qos": 1,
           "retain": true
         }
-      }
+      },
+      "description": "Published on connecting, and when the node joins, its interview moves on, its status changes or it is renamed."
     },
     "publishNodeStatus": {
       "action": "send",
@@ -796,7 +796,6 @@
         "$ref": "#/channels/nodeStatus"
       },
       "summary": "Whether the node answers",
-      "description": "Published with the node's record.",
       "messages": [
         {
           "$ref": "#/channels/nodeStatus/messages/NodeStatusMessage"
@@ -807,7 +806,8 @@
           "qos": 1,
           "retain": true
         }
-      }
+      },
+      "description": "Published with the node's record."
     },
     "publishNodeParameters": {
       "action": "send",
@@ -815,7 +815,6 @@
         "$ref": "#/channels/nodeParameters"
       },
       "summary": "The node's configuration parameters",
-      "description": "Published when the node's interview finishes and its device file is found.",
       "messages": [
         {
           "$ref": "#/channels/nodeParameters/messages/NodeParameters"
@@ -826,7 +825,8 @@
           "qos": 1,
           "retain": true
         }
-      }
+      },
+      "description": "Published when the node's interview finishes and its device file is found."
     },
     "publishNodeValue": {
       "action": "send",
@@ -834,7 +834,6 @@
         "$ref": "#/channels/nodeValue"
       },
       "summary": "A value the node reported",
-      "description": "Published for each report.",
       "messages": [
         {
           "$ref": "#/channels/nodeValue/messages/ValueMessage"
@@ -845,7 +844,8 @@
           "qos": 1,
           "retain": true
         }
-      }
+      },
+      "description": "Published for each report."
     },
     "publishNodeRoute": {
       "action": "send",
@@ -853,7 +853,6 @@
         "$ref": "#/channels/nodeRoute"
       },
       "summary": "The route the node was last reached by",
-      "description": "Published when a frame reaches the node by a new route.",
       "messages": [
         {
           "$ref": "#/channels/nodeRoute/messages/Route"
@@ -864,7 +863,8 @@
           "qos": 1,
           "retain": true
         }
-      }
+      },
+      "description": "Published when a frame reaches the node by a new route."
     },
     "publishNodeCommand": {
       "action": "send",
@@ -872,7 +872,6 @@
         "$ref": "#/channels/nodeCommand"
       },
       "summary": "A command the node sent",
-      "description": "Published for each such command.",
       "messages": [
         {
           "$ref": "#/channels/nodeCommand/messages/NodeCommand"
@@ -883,7 +882,8 @@
           "qos": 1,
           "retain": false
         }
-      }
+      },
+      "description": "Published for each such command."
     },
     "publishDiscovery": {
       "action": "send",
@@ -891,7 +891,6 @@
         "$ref": "#/channels/homeAssistantDiscovery"
       },
       "summary": "A Home Assistant entity",
-      "description": "Published per value.",
       "messages": [
         {
           "$ref": "#/channels/homeAssistantDiscovery/messages/DiscoveryConfig"
@@ -902,7 +901,8 @@
           "qos": 1,
           "retain": true
         }
-      }
+      },
+      "description": "Published per value."
     },
     "receiveNodeValueSet": {
       "action": "receive",
@@ -910,7 +910,6 @@
         "$ref": "#/channels/nodeValueSet"
       },
       "summary": "Switch, dim or set a value",
-      "description": "A bare value or `{\"value\": ...}`; the node's next report confirms it.",
       "messages": [
         {
           "$ref": "#/channels/nodeValueSet/messages/SetRequest"
@@ -920,7 +919,8 @@
         "mqtt": {
           "qos": 1
         }
-      }
+      },
+      "description": "A bare value or `{\"value\": ...}`; the node's next report confirms it."
     },
     "receiveInclude": {
       "action": "receive",
@@ -928,7 +928,6 @@
         "$ref": "#/channels/includeRequest"
       },
       "summary": "Include a device",
-      "description": "Read from any client; the answer comes on the matching response channel.",
       "messages": [
         {
           "$ref": "#/channels/includeRequest/messages/IncludeRequest"
@@ -938,7 +937,8 @@
         "mqtt": {
           "qos": 1
         }
-      }
+      },
+      "description": "Read from any client; the answer comes on the matching response channel."
     },
     "sendInclude": {
       "action": "send",
@@ -946,7 +946,6 @@
         "$ref": "#/channels/includeResponse"
       },
       "summary": "A device is included",
-      "description": "Published once per request, echoing its `transaction`. Not retained.",
       "messages": [
         {
           "$ref": "#/channels/includeResponse/messages/IncludeResponse"
@@ -957,7 +956,8 @@
           "qos": 1,
           "retain": false
         }
-      }
+      },
+      "description": "Published once per request, echoing its `transaction`. Not retained."
     },
     "receiveExclude": {
       "action": "receive",
@@ -965,7 +965,6 @@
         "$ref": "#/channels/excludeRequest"
       },
       "summary": "Exclude a device",
-      "description": "Read from any client; the answer comes on the matching response channel.",
       "messages": [
         {
           "$ref": "#/channels/excludeRequest/messages/ExcludeRequest"
@@ -975,7 +974,8 @@
         "mqtt": {
           "qos": 1
         }
-      }
+      },
+      "description": "Read from any client; the answer comes on the matching response channel."
     },
     "sendExclude": {
       "action": "send",
@@ -983,7 +983,6 @@
         "$ref": "#/channels/excludeResponse"
       },
       "summary": "A device is excluded",
-      "description": "Published once per request, echoing its `transaction`. Not retained.",
       "messages": [
         {
           "$ref": "#/channels/excludeResponse/messages/ExcludeResponse"
@@ -994,7 +993,8 @@
           "qos": 1,
           "retain": false
         }
-      }
+      },
+      "description": "Published once per request, echoing its `transaction`. Not retained."
     },
     "receiveStop": {
       "action": "receive",
@@ -1002,7 +1002,6 @@
         "$ref": "#/channels/stopRequest"
       },
       "summary": "Stop including or excluding",
-      "description": "Read from any client; the answer comes on the matching response channel.",
       "messages": [
         {
           "$ref": "#/channels/stopRequest/messages/StopRequest"
@@ -1012,7 +1011,8 @@
         "mqtt": {
           "qos": 1
         }
-      }
+      },
+      "description": "Read from any client; the answer comes on the matching response channel."
     },
     "sendStop": {
       "action": "send",
@@ -1020,7 +1020,6 @@
         "$ref": "#/channels/stopResponse"
       },
       "summary": "Including or excluding stopped",
-      "description": "Published once per request, echoing its `transaction`. Not retained.",
       "messages": [
         {
           "$ref": "#/channels/stopResponse/messages/StopResponse"
@@ -1031,7 +1030,8 @@
           "qos": 1,
           "retain": false
         }
-      }
+      },
+      "description": "Published once per request, echoing its `transaction`. Not retained."
     },
     "receiveGrant": {
       "action": "receive",
@@ -1039,7 +1039,6 @@
         "$ref": "#/channels/grantRequest"
       },
       "summary": "Grant security classes",
-      "description": "Read from any client; the answer comes on the matching response channel.",
       "messages": [
         {
           "$ref": "#/channels/grantRequest/messages/GrantRequest"
@@ -1049,7 +1048,8 @@
         "mqtt": {
           "qos": 1
         }
-      }
+      },
+      "description": "Read from any client; the answer comes on the matching response channel."
     },
     "sendGrant": {
       "action": "send",
@@ -1057,7 +1057,6 @@
         "$ref": "#/channels/grantResponse"
       },
       "summary": "The classes are granted",
-      "description": "Published once per request, echoing its `transaction`. Not retained.",
       "messages": [
         {
           "$ref": "#/channels/grantResponse/messages/GrantResponse"
@@ -1068,7 +1067,8 @@
           "qos": 1,
           "retain": false
         }
-      }
+      },
+      "description": "Published once per request, echoing its `transaction`. Not retained."
     },
     "receiveValidateDsk": {
       "action": "receive",
@@ -1076,7 +1076,6 @@
         "$ref": "#/channels/validateDskRequest"
       },
       "summary": "Confirm the joining node's PIN",
-      "description": "Read from any client; the answer comes on the matching response channel.",
       "messages": [
         {
           "$ref": "#/channels/validateDskRequest/messages/ValidateDskRequest"
@@ -1086,7 +1085,8 @@
         "mqtt": {
           "qos": 1
         }
-      }
+      },
+      "description": "Read from any client; the answer comes on the matching response channel."
     },
     "sendValidateDsk": {
       "action": "send",
@@ -1094,7 +1094,6 @@
         "$ref": "#/channels/validateDskResponse"
       },
       "summary": "The PIN is passed on",
-      "description": "Published once per request, echoing its `transaction`. Not retained.",
       "messages": [
         {
           "$ref": "#/channels/validateDskResponse/messages/ValidateDskResponse"
@@ -1105,7 +1104,8 @@
           "qos": 1,
           "retain": false
         }
-      }
+      },
+      "description": "Published once per request, echoing its `transaction`. Not retained."
     },
     "receiveProvision": {
       "action": "receive",
@@ -1113,7 +1113,6 @@
         "$ref": "#/channels/provisionRequest"
       },
       "summary": "Add a SmartStart device",
-      "description": "Read from any client; the answer comes on the matching response channel.",
       "messages": [
         {
           "$ref": "#/channels/provisionRequest/messages/ProvisionRequest"
@@ -1123,7 +1122,8 @@
         "mqtt": {
           "qos": 1
         }
-      }
+      },
+      "description": "Read from any client; the answer comes on the matching response channel."
     },
     "sendProvision": {
       "action": "send",
@@ -1131,7 +1131,6 @@
         "$ref": "#/channels/provisionResponse"
       },
       "summary": "The device is provisioned",
-      "description": "Published once per request, echoing its `transaction`. Not retained.",
       "messages": [
         {
           "$ref": "#/channels/provisionResponse/messages/ProvisionResponse"
@@ -1142,7 +1141,8 @@
           "qos": 1,
           "retain": false
         }
-      }
+      },
+      "description": "Published once per request, echoing its `transaction`. Not retained."
     },
     "receiveUnprovision": {
       "action": "receive",
@@ -1150,7 +1150,6 @@
         "$ref": "#/channels/unprovisionRequest"
       },
       "summary": "Remove a SmartStart device",
-      "description": "Read from any client; the answer comes on the matching response channel.",
       "messages": [
         {
           "$ref": "#/channels/unprovisionRequest/messages/UnprovisionRequest"
@@ -1160,7 +1159,8 @@
         "mqtt": {
           "qos": 1
         }
-      }
+      },
+      "description": "Read from any client; the answer comes on the matching response channel."
     },
     "sendUnprovision": {
       "action": "send",
@@ -1168,7 +1168,6 @@
         "$ref": "#/channels/unprovisionResponse"
       },
       "summary": "The device is no longer provisioned",
-      "description": "Published once per request, echoing its `transaction`. Not retained.",
       "messages": [
         {
           "$ref": "#/channels/unprovisionResponse/messages/UnprovisionResponse"
@@ -1179,7 +1178,8 @@
           "qos": 1,
           "retain": false
         }
-      }
+      },
+      "description": "Published once per request, echoing its `transaction`. Not retained."
     },
     "receiveProvisioningList": {
       "action": "receive",
@@ -1187,7 +1187,6 @@
         "$ref": "#/channels/provisioningListRequest"
       },
       "summary": "Read the provisioning list",
-      "description": "Read from any client; the answer comes on the matching response channel.",
       "messages": [
         {
           "$ref": "#/channels/provisioningListRequest/messages/ProvisioningListRequest"
@@ -1197,7 +1196,8 @@
         "mqtt": {
           "qos": 1
         }
-      }
+      },
+      "description": "Read from any client; the answer comes on the matching response channel."
     },
     "sendProvisioningList": {
       "action": "send",
@@ -1205,7 +1205,6 @@
         "$ref": "#/channels/provisioningListResponse"
       },
       "summary": "The provisioning list",
-      "description": "Published once per request, echoing its `transaction`. Not retained.",
       "messages": [
         {
           "$ref": "#/channels/provisioningListResponse/messages/ProvisioningListResponse"
@@ -1216,7 +1215,8 @@
           "qos": 1,
           "retain": false
         }
-      }
+      },
+      "description": "Published once per request, echoing its `transaction`. Not retained."
     },
     "receiveBackup": {
       "action": "receive",
@@ -1224,7 +1224,6 @@
         "$ref": "#/channels/backupRequest"
       },
       "summary": "Back up the controller",
-      "description": "Read from any client; the answer comes on the matching response channel.",
       "messages": [
         {
           "$ref": "#/channels/backupRequest/messages/BackupRequest"
@@ -1234,7 +1233,8 @@
         "mqtt": {
           "qos": 1
         }
-      }
+      },
+      "description": "Read from any client; the answer comes on the matching response channel."
     },
     "sendBackup": {
       "action": "send",
@@ -1242,7 +1242,6 @@
         "$ref": "#/channels/backupResponse"
       },
       "summary": "The backup is written",
-      "description": "Published once per request, echoing its `transaction`. Not retained.",
       "messages": [
         {
           "$ref": "#/channels/backupResponse/messages/BackupResponse"
@@ -1253,7 +1252,8 @@
           "qos": 1,
           "retain": false
         }
-      }
+      },
+      "description": "Published once per request, echoing its `transaction`. Not retained."
     },
     "receiveRestore": {
       "action": "receive",
@@ -1261,7 +1261,6 @@
         "$ref": "#/channels/restoreRequest"
       },
       "summary": "Restore a backup",
-      "description": "Read from any client; the answer comes on the matching response channel.",
       "messages": [
         {
           "$ref": "#/channels/restoreRequest/messages/RestoreRequest"
@@ -1271,7 +1270,8 @@
         "mqtt": {
           "qos": 1
         }
-      }
+      },
+      "description": "Read from any client; the answer comes on the matching response channel."
     },
     "sendRestore": {
       "action": "send",
@@ -1279,7 +1279,6 @@
         "$ref": "#/channels/restoreResponse"
       },
       "summary": "The backup is restored",
-      "description": "Published once per request, echoing its `transaction`. Not retained.",
       "messages": [
         {
           "$ref": "#/channels/restoreResponse/messages/RestoreResponse"
@@ -1290,7 +1289,8 @@
           "qos": 1,
           "retain": false
         }
-      }
+      },
+      "description": "Published once per request, echoing its `transaction`. Not retained."
     },
     "receiveReinterview": {
       "action": "receive",
@@ -1298,7 +1298,6 @@
         "$ref": "#/channels/reinterviewRequest"
       },
       "summary": "Interview a node again",
-      "description": "Read from any client; the answer comes on the matching response channel.",
       "messages": [
         {
           "$ref": "#/channels/reinterviewRequest/messages/ReinterviewRequest"
@@ -1308,7 +1307,8 @@
         "mqtt": {
           "qos": 1
         }
-      }
+      },
+      "description": "Read from any client; the answer comes on the matching response channel."
     },
     "sendReinterview": {
       "action": "send",
@@ -1316,7 +1316,6 @@
         "$ref": "#/channels/reinterviewResponse"
       },
       "summary": "The interview is queued",
-      "description": "Published once per request, echoing its `transaction`. Not retained.",
       "messages": [
         {
           "$ref": "#/channels/reinterviewResponse/messages/ReinterviewResponse"
@@ -1327,7 +1326,8 @@
           "qos": 1,
           "retain": false
         }
-      }
+      },
+      "description": "Published once per request, echoing its `transaction`. Not retained."
     },
     "receiveRemoveFailed": {
       "action": "receive",
@@ -1335,7 +1335,6 @@
         "$ref": "#/channels/removeFailedRequest"
       },
       "summary": "Remove a failed node",
-      "description": "Read from any client; the answer comes on the matching response channel.",
       "messages": [
         {
           "$ref": "#/channels/removeFailedRequest/messages/RemoveFailedRequest"
@@ -1345,7 +1344,8 @@
         "mqtt": {
           "qos": 1
         }
-      }
+      },
+      "description": "Read from any client; the answer comes on the matching response channel."
     },
     "sendRemoveFailed": {
       "action": "send",
@@ -1353,7 +1353,6 @@
         "$ref": "#/channels/removeFailedResponse"
       },
       "summary": "The node is removed",
-      "description": "Published once per request, echoing its `transaction`. Not retained.",
       "messages": [
         {
           "$ref": "#/channels/removeFailedResponse/messages/RemoveFailedResponse"
@@ -1364,7 +1363,8 @@
           "qos": 1,
           "retain": false
         }
-      }
+      },
+      "description": "Published once per request, echoing its `transaction`. Not retained."
     },
     "receiveRename": {
       "action": "receive",
@@ -1372,7 +1372,6 @@
         "$ref": "#/channels/renameRequest"
       },
       "summary": "Name a node",
-      "description": "Read from any client; the answer comes on the matching response channel.",
       "messages": [
         {
           "$ref": "#/channels/renameRequest/messages/RenameRequest"
@@ -1382,7 +1381,8 @@
         "mqtt": {
           "qos": 1
         }
-      }
+      },
+      "description": "Read from any client; the answer comes on the matching response channel."
     },
     "sendRename": {
       "action": "send",
@@ -1390,7 +1390,6 @@
         "$ref": "#/channels/renameResponse"
       },
       "summary": "The node is renamed",
-      "description": "Published once per request, echoing its `transaction`. Not retained.",
       "messages": [
         {
           "$ref": "#/channels/renameResponse/messages/RenameResponse"
@@ -1401,7 +1400,8 @@
           "qos": 1,
           "retain": false
         }
-      }
+      },
+      "description": "Published once per request, echoing its `transaction`. Not retained."
     },
     "receiveFirmwareUpdate": {
       "action": "receive",
@@ -1409,7 +1409,6 @@
         "$ref": "#/channels/firmwareUpdateRequest"
       },
       "summary": "Update a node's firmware",
-      "description": "Read from any client; the answer comes on the matching response channel.",
       "messages": [
         {
           "$ref": "#/channels/firmwareUpdateRequest/messages/FirmwareUpdateRequest"
@@ -1419,7 +1418,8 @@
         "mqtt": {
           "qos": 1
         }
-      }
+      },
+      "description": "Read from any client; the answer comes on the matching response channel."
     },
     "sendFirmwareUpdate": {
       "action": "send",
@@ -1427,7 +1427,6 @@
         "$ref": "#/channels/firmwareUpdateResponse"
       },
       "summary": "The firmware update ended",
-      "description": "Published once per request, echoing its `transaction`. Not retained.",
       "messages": [
         {
           "$ref": "#/channels/firmwareUpdateResponse/messages/FirmwareUpdateResponse"
@@ -1438,7 +1437,8 @@
           "qos": 1,
           "retain": false
         }
-      }
+      },
+      "description": "Published once per request, echoing its `transaction`. Not retained."
     },
     "receiveConfigure": {
       "action": "receive",
@@ -1446,7 +1446,6 @@
         "$ref": "#/channels/configureRequest"
       },
       "summary": "Set configuration parameters",
-      "description": "Read from any client; the answer comes on the matching response channel.",
       "messages": [
         {
           "$ref": "#/channels/configureRequest/messages/ConfigureRequest"
@@ -1456,7 +1455,8 @@
         "mqtt": {
           "qos": 1
         }
-      }
+      },
+      "description": "Read from any client; the answer comes on the matching response channel."
     },
     "sendConfigure": {
       "action": "send",
@@ -1464,7 +1464,6 @@
         "$ref": "#/channels/configureResponse"
       },
       "summary": "The parameters are set",
-      "description": "Published once per request, echoing its `transaction`. Not retained.",
       "messages": [
         {
           "$ref": "#/channels/configureResponse/messages/ConfigureResponse"
@@ -1475,7 +1474,8 @@
           "qos": 1,
           "retain": false
         }
-      }
+      },
+      "description": "Published once per request, echoing its `transaction`. Not retained."
     },
     "receiveTopology": {
       "action": "receive",
@@ -1483,7 +1483,6 @@
         "$ref": "#/channels/topologyRequest"
       },
       "summary": "Map the mesh",
-      "description": "Read from any client; the answer comes on the matching response channel.",
       "messages": [
         {
           "$ref": "#/channels/topologyRequest/messages/TopologyRequest"
@@ -1493,7 +1492,8 @@
         "mqtt": {
           "qos": 1
         }
-      }
+      },
+      "description": "Read from any client; the answer comes on the matching response channel."
     },
     "sendTopology": {
       "action": "send",
@@ -1501,7 +1501,6 @@
         "$ref": "#/channels/topologyResponse"
       },
       "summary": "The mesh",
-      "description": "Published once per request, echoing its `transaction`. Not retained.",
       "messages": [
         {
           "$ref": "#/channels/topologyResponse/messages/TopologyResponse"
@@ -1512,7 +1511,8 @@
           "qos": 1,
           "retain": false
         }
-      }
+      },
+      "description": "Published once per request, echoing its `transaction`. Not retained."
     },
     "receiveLock": {
       "action": "receive",
@@ -1520,7 +1520,6 @@
         "$ref": "#/channels/lockRequest"
       },
       "summary": "Lock or unlock a door",
-      "description": "Read from any client; the answer comes on the matching response channel.",
       "messages": [
         {
           "$ref": "#/channels/lockRequest/messages/LockRequest"
@@ -1530,7 +1529,8 @@
         "mqtt": {
           "qos": 1
         }
-      }
+      },
+      "description": "Read from any client; the answer comes on the matching response channel."
     },
     "sendLock": {
       "action": "send",
@@ -1538,7 +1538,6 @@
         "$ref": "#/channels/lockResponse"
       },
       "summary": "The door is locked or unlocked",
-      "description": "Published once per request, echoing its `transaction`. Not retained.",
       "messages": [
         {
           "$ref": "#/channels/lockResponse/messages/LockResponse"
@@ -1549,7 +1548,8 @@
           "qos": 1,
           "retain": false
         }
-      }
+      },
+      "description": "Published once per request, echoing its `transaction`. Not retained."
     },
     "receiveSetUserCode": {
       "action": "receive",
@@ -1557,7 +1557,6 @@
         "$ref": "#/channels/setUserCodeRequest"
       },
       "summary": "Set a lock's user code",
-      "description": "Read from any client; the answer comes on the matching response channel.",
       "messages": [
         {
           "$ref": "#/channels/setUserCodeRequest/messages/SetUserCodeRequest"
@@ -1567,7 +1566,8 @@
         "mqtt": {
           "qos": 1
         }
-      }
+      },
+      "description": "Read from any client; the answer comes on the matching response channel."
     },
     "sendSetUserCode": {
       "action": "send",
@@ -1575,7 +1575,6 @@
         "$ref": "#/channels/setUserCodeResponse"
       },
       "summary": "The user code is set",
-      "description": "Published once per request, echoing its `transaction`. Not retained.",
       "messages": [
         {
           "$ref": "#/channels/setUserCodeResponse/messages/SetUserCodeResponse"
@@ -1586,7 +1585,8 @@
           "qos": 1,
           "retain": false
         }
-      }
+      },
+      "description": "Published once per request, echoing its `transaction`. Not retained."
     },
     "receiveClearUserCode": {
       "action": "receive",
@@ -1594,7 +1594,6 @@
         "$ref": "#/channels/clearUserCodeRequest"
       },
       "summary": "Clear a lock's user code",
-      "description": "Read from any client; the answer comes on the matching response channel.",
       "messages": [
         {
           "$ref": "#/channels/clearUserCodeRequest/messages/ClearUserCodeRequest"
@@ -1604,7 +1603,8 @@
         "mqtt": {
           "qos": 1
         }
-      }
+      },
+      "description": "Read from any client; the answer comes on the matching response channel."
     },
     "sendClearUserCode": {
       "action": "send",
@@ -1612,7 +1612,6 @@
         "$ref": "#/channels/clearUserCodeResponse"
       },
       "summary": "The user code is cleared",
-      "description": "Published once per request, echoing its `transaction`. Not retained.",
       "messages": [
         {
           "$ref": "#/channels/clearUserCodeResponse/messages/ClearUserCodeResponse"
@@ -1623,7 +1622,8 @@
           "qos": 1,
           "retain": false
         }
-      }
+      },
+      "description": "Published once per request, echoing its `transaction`. Not retained."
     },
     "receiveUserCode": {
       "action": "receive",
@@ -1631,7 +1631,6 @@
         "$ref": "#/channels/userCodeRequest"
       },
       "summary": "Read a user code slot's status",
-      "description": "Read from any client; the answer comes on the matching response channel.",
       "messages": [
         {
           "$ref": "#/channels/userCodeRequest/messages/UserCodeRequest"
@@ -1641,7 +1640,8 @@
         "mqtt": {
           "qos": 1
         }
-      }
+      },
+      "description": "Read from any client; the answer comes on the matching response channel."
     },
     "sendUserCode": {
       "action": "send",
@@ -1649,7 +1649,6 @@
         "$ref": "#/channels/userCodeResponse"
       },
       "summary": "The slot's status",
-      "description": "Published once per request, echoing its `transaction`. Not retained.",
       "messages": [
         {
           "$ref": "#/channels/userCodeResponse/messages/UserCodeResponse"
@@ -1660,7 +1659,8 @@
           "qos": 1,
           "retain": false
         }
-      }
+      },
+      "description": "Published once per request, echoing its `transaction`. Not retained."
     },
     "receiveRefresh": {
       "action": "receive",
@@ -1668,7 +1668,6 @@
         "$ref": "#/channels/refreshRequest"
       },
       "summary": "Read a node's state now",
-      "description": "Read from any client; the answer comes on the matching response channel.",
       "messages": [
         {
           "$ref": "#/channels/refreshRequest/messages/RefreshRequest"
@@ -1678,7 +1677,8 @@
         "mqtt": {
           "qos": 1
         }
-      }
+      },
+      "description": "Read from any client; the answer comes on the matching response channel."
     },
     "sendRefresh": {
       "action": "send",
@@ -1686,7 +1686,6 @@
         "$ref": "#/channels/refreshResponse"
       },
       "summary": "The node's state",
-      "description": "Published once per request, echoing its `transaction`. Not retained.",
       "messages": [
         {
           "$ref": "#/channels/refreshResponse/messages/RefreshResponse"
@@ -1697,7 +1696,8 @@
           "qos": 1,
           "retain": false
         }
-      }
+      },
+      "description": "Published once per request, echoing its `transaction`. Not retained."
     }
   },
   "components": {
@@ -1708,6 +1708,9 @@
         "summary": "The bridge is online or offline",
         "contentType": "text/plain",
         "payload": {
+          "description": "The bridge's availability, retained on `bridge/state`, as plain text.\nThe broker publishes `offline` as the bridge's last will when the\nconnection drops.",
+          "title": "BridgeState",
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
           "$ref": "#/components/schemas/Availability"
         }
       },
@@ -2106,6 +2109,7 @@
               "maximum": 65535
             },
             "stage": {
+              "description": "The stage just reached.",
               "$ref": "#/components/schemas/InterviewStage"
             }
           },
@@ -2302,9 +2306,11 @@
               "maximum": 65535
             },
             "protocol": {
+              "description": "Protocol information from the controller.",
               "$ref": "#/components/schemas/ProtocolInfo"
             },
             "stage": {
+              "description": "How far the interview got.",
               "$ref": "#/components/schemas/InterviewStage"
             },
             "security": {
@@ -2422,6 +2428,7 @@
               "description": "The DSK it was included with (S2), for SmartStart and support."
             },
             "status": {
+              "description": "Whether it answers.",
               "$ref": "#/components/schemas/NodeStatus"
             },
             "device": {
@@ -2457,6 +2464,9 @@
         "summary": "Whether the node answers",
         "contentType": "text/plain",
         "payload": {
+          "description": "A node's status, retained on `nodes/<node>/status`, as plain text: the\nsame word as the node record's `status`, for availability in Home\nAssistant and scripts.",
+          "title": "NodeStatusMessage",
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
           "$ref": "#/components/schemas/NodeStatus"
         }
       },
@@ -2494,6 +2504,7 @@
               "description": "What the value is, such as `Air temperature`."
             },
             "value": {
+              "description": "The reading. For a notification, the event's id (0 is idle).",
               "$ref": "#/components/schemas/Reading"
             },
             "state": {
@@ -2646,6 +2657,7 @@
               "description": "The bridge's availability topic."
             },
             "device": {
+              "description": "The node, as a Home Assistant device.",
               "$ref": "#/components/schemas/DiscoveryDevice"
             },
             "command_topic": {
@@ -2769,6 +2781,9 @@
         "summary": "Switch, dim or set a value",
         "contentType": "application/json",
         "payload": {
+          "description": "What to set a value to, on `nodes/<node>/<command class>/<property>/set`\n(with `/<endpoint>` before `/set` for a Multi Channel endpoint). The\npayload is a bare value or `{\"value\": ...}`: `true`/`false`, a level\n0 to 99 (255 is \"on at the last level\"), or `ON`/`OFF` in any case,\nquoted or not. A binary switch takes any number as on unless it is 0.",
+          "title": "SetRequest",
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
           "$ref": "#/components/schemas/SetPayload"
         }
       },
@@ -4829,6 +4844,7 @@
             }
           },
           "caps": {
+            "description": "What the command classes reported in the interview.",
             "$ref": "#/components/schemas/Capabilities"
           }
         },
@@ -5208,6 +5224,7 @@
             "type": "object",
             "properties": {
               "value": {
+                "description": "The value.",
                 "$ref": "#/components/schemas/SetValue"
               }
             },
@@ -5217,6 +5234,7 @@
             "description": "The value in an object."
           },
           {
+            "description": "The value alone.",
             "$ref": "#/components/schemas/SetValue"
           }
         ]

@@ -43,6 +43,15 @@ jobs:
         run: cargo test -p zwave-bridge --features schema --test config_reference
       - name: The MQTT reference is generated from the payload types
         run: cargo test -p zwave-bridge --features unstable-asyncapi-docs --test asyncapi
+      - name: The MQTT reference as the payload types say it, when the committed one is stale
+        if: failure()
+        run: UPDATE_DOCS=1 cargo test -p zwave-bridge --features unstable-asyncapi-docs --test asyncapi
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: asyncapi.json
+          path: docs/public/asyncapi.json
+          if-no-files-found: ignore
       - uses: actions/setup-node@v7
         with:
           node-version: '22'

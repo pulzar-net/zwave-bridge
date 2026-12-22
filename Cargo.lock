@@ -40,8 +40,9 @@ checksum = "2cb931c189b85683d69a5cfad41d4d418671e1ac413dd209f3f2fc31e3cfd902"
 
 [[package]]
 name = "asyncapi-rust"
-version = "0.5.0"
-source = "git+https://github.com/pulzar-net/asyncapi-rust?rev=d62a75517859cc031a3f716df86e64d6406040d1#d62a75517859cc031a3f716df86e64d6406040d1"
+version = "0.6.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "a4fdca26641d69ad180466f5b9a3a1e3e4084b8c6d5afcc60483586b83d638e0"
 dependencies = [
  "asyncapi-rust-codegen",
  "asyncapi-rust-models",
@@ -53,21 +54,22 @@ dependencies = [
 
 [[package]]
 name = "asyncapi-rust-codegen"
-version = "0.5.0"
-source = "git+https://github.com/pulzar-net/asyncapi-rust?rev=d62a75517859cc031a3f716df86e64d6406040d1#d62a75517859cc031a3f716df86e64d6406040d1"
+version = "0.6.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "5cc865edff4db926e7120db2d6e8c32bf0af560e2cc8adf3130a326089aa310a"
 dependencies = [
  "proc-macro2",
  "quote",
- "schemars",
  "serde",
  "serde_json",
- "syn 2.0.119",
+ "syn 3.0.10",
 ]
 
 [[package]]
 name = "asyncapi-rust-models"
-version = "0.5.0"
-source = "git+https://github.com/pulzar-net/asyncapi-rust?rev=d62a75517859cc031a3f716df86e64d6406040d1#d62a75517859cc031a3f716df86e64d6406040d1"
+version = "0.6.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "5783e8cfd733857b9b63e628ba31a69f1e3801b61fea9ec6a51f7465838d7fcd"
 dependencies = [
  "indexmap",
  "serde",
